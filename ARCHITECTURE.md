@@ -245,8 +245,27 @@ not match what's actually being tested.
 
 ## 7. Codegen
 
-`dart run build_runner build` is step 1 on a fresh clone; `flutter analyze` fails before it runs,
-because every `@riverpod`-annotated file has an unresolved `part '*.g.dart'` directive until then.
+Generated output (`*.g.dart`) is committed deliberately — `git ls-files | grep '\.g\.dart$'` lists
+7 files, and `.gitignore` has no rule for them. A template whose first step is a codegen run is a
+worse template: a fresh clone is just `flutter pub get` followed by an analyze-clean `flutter
+analyze`, no `build_runner` step required. (The older claim that `flutter analyze` fails before
+codegen runs only holds if the `.g.dart` files are deleted first — that was a different,
+unstated policy, not this one.)
+
+The one hazard this policy creates: a source edit lands without a regenerate, and the committed
+`.g.dart` goes stale. `analysis_options.yaml`'s `exclude: "**/*.g.dart"` will never catch this —
+generated files are invisible to the analyzer by design — so nothing else in the toolchain will
+either. The guard is a single staleness check, run after touching any `@riverpod`-annotated file
+and before committing:
+
+```
+dart run build_runner build && git diff --exit-code
+```
+
+If `build_runner` regenerates something and the diff is non-empty, the committed `.g.dart` was
+stale — stage the regenerated output. A clean diff means the committed generated code is current
+and reproducible (verified at `0362dcf`: `rm -rf .dart_tool/build && dart run build_runner build`
+→ 14 outputs written, `git diff --exit-code` → no diff).
 
 Note: `--delete-conflicting-outputs` is accepted by older `build_runner` releases but is a no-op
 warning (`"These options have been removed and were ignored"`) on `build_runner` 2.15.1, the
@@ -285,6 +304,56 @@ Two timing patterns worth keeping, both found by running the tests rather than t
   independent async notifiers (shipping and payment) to settle — one may resolve before the other.
   Await both explicitly: `await container.read(shippingNotifierProvider.future); await
   container.read(paymentNotifierProvider.future);`.
+
+### 9.1 Proving the architecture test actually bites
+
+`test/architecture/dependency_rule_test.dart` has six assertions. A static-analysis test that
+never fails on a real violation is worse than no test — that trap was real once already (see the
+`../../payment/payment.dart` vs `../payment/payment.dart` depth bug caught during Task 9), so every
+rule below has been deliberately broken, confirmed to fail with its specific message, then
+reverted. Run the single file alone, not the whole suite — a broken import can fail the suite for
+the wrong reason (a Dart compile error) and read as "the architecture test caught it" when it
+didn't. Re-run these after editing the test itself:
+
+```
+# 1. "no file reaches into another feature" — already proven live in Task 9 Step 3.
+printf "import '../payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: features must not import other features
+git checkout -- lib/features/shipping/shipping.dart
+
+# 2. "app/ and pages/ reach features only through the barrel"
+printf "import '../../features/shipping/domain/entities/shipping_address.dart';\n" >> lib/pages/order/order_page.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: only the feature barrel is public
+git checkout -- lib/pages/order/order_page.dart
+
+# 3. "shared/ never depends upward" (import the barrel itself, so this doesn't
+#    also trip rule 2 and muddy which assertion actually caught it)
+printf "import '../../features/shipping/shipping.dart';\n" >> lib/shared/network/api_client.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: shared/ must not import app/, pages/ or features/
+git checkout -- lib/shared/network/api_client.dart
+
+# 4. "features/ never depends on pages/ or app/"
+printf "import '../../../app/app.dart';\n" >> lib/features/shipping/data/shipping_repository.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: features/ must not import pages/ or app/
+git checkout -- lib/features/shipping/data/shipping_repository.dart
+
+# 5. "transport types stay inside data/ and shared/network/"
+printf "import '../../../../shared/network/api_client.dart';\n" >> lib/features/shipping/presentation/widgets/shipping_address_section.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: ApiClient/ApiException belong to data/
+git checkout -- lib/features/shipping/presentation/widgets/shipping_address_section.dart
+
+# 6. "lib/ is non-empty" — the guard against a silently vacuous suite itself.
+#    With lib/ absent, the other five assertions pass vacuously (no files to
+#    violate anything), which is exactly the failure mode this guard exists
+#    to catch.
+mv lib lib_disabled_probe
+flutter test test/architecture/dependency_rule_test.dart   # expect: only "lib/ is non-empty" fails; the other 5 pass vacuously
+mv lib_disabled_probe lib
+```
+
+All six reproduced on `0362dcf`: each break fails with exactly the message quoted above and only
+that assertion (import targets were chosen to resolve to real files so a Dart compile error can
+never masquerade as the rule biting); every revert returns to `+6: All tests passed!`.
 
 ## 10. The one `StatefulWidget`
 
