@@ -313,7 +313,24 @@ never fails on a real violation is worse than no test — that trap was real onc
 rule below has been deliberately broken, confirmed to fail with its specific message, then
 reverted. Run the single file alone, not the whole suite — a broken import can fail the suite for
 the wrong reason (a Dart compile error) and read as "the architecture test caught it" when it
-didn't. Re-run these after editing the test itself:
+didn't. Re-run these after editing the test itself.
+
+**Run these in a private `git worktree`, never in a shared checkout.** Every probe below mutates
+tracked files, and probe 6 removes `lib/` entirely. If two agents (or two runs) share one working
+tree, one agent's revert can erase another's injected violation before its test reads the file —
+a falsely green bite-proof — and a concurrent `flutter test` run during probe 6's `mv lib ...`
+sees an empty package, so the other five assertions pass vacuously: the exact trap this section
+exists to catch, arriving through a door the single-checkout instructions below don't mention.
+This happened once, by accident, during the original verification pass — the individual results
+still held (each probe's own violation message can't be faked by a race or an empty tree), but
+only because nobody's injection and nobody's `mv` collided badly enough to flip a verdict.
+
+```
+git worktree add /tmp/ffft-probe HEAD
+cd /tmp/ffft-probe && flutter pub get        # required — .dart_tool is NOT shared
+# ...run a probe below from inside /tmp/ffft-probe...
+cd - && git worktree remove --force /tmp/ffft-probe
+```
 
 ```
 # 1. "no file reaches into another feature" — already proven live in Task 9 Step 3.
