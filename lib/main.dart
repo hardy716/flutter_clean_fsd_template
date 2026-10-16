@@ -1,3 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-void main() => runApp(const Placeholder());
+import 'app/app.dart';
+import 'app/observers/logging_observer.dart';
+
+void main() {
+  runApp(ProviderScope(observers: [LoggingObserver()], child: const App()));
+}
