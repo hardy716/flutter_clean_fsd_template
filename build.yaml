@@ -4,3 +4,9 @@ targets:
       riverpod_generator:
         options:
           provider_name_suffix: "Provider"
+          # Default is 'Notifier$', which strips the class suffix: a
+          # `ShippingNotifier` class would generate `shippingProvider`, not
+          # `shippingNotifierProvider`. Disabled so generated provider names
+          # match the class name exactly (riverpod_analyzer_utils-1.0.0-dev.9
+          # lib/src/build_yaml.dart, lib/src/nodes/generated_providers/providers.dart:85-108).
+          provider_name_strip_pattern: ""
