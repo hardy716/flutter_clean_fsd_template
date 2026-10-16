@@ -1,0 +1,191 @@
+@TestOn('vm')
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+const _package = 'feature_first_template';
+
+/// Every import/export target in [file], as a path relative to `lib/`.
+/// Returns null entries for targets outside this package (pub deps), which
+/// callers skip.
+Iterable<String?> _localTargets(File file) {
+  final libDir = p.join(Directory.current.path, 'lib');
+  final fileDir = p.dirname(file.path);
+  final pattern = RegExp(
+    r"""^\s*(?:import|export)\s+['"]([^'"]+)['"]""",
+    multiLine: true,
+  );
+
+  return pattern.allMatches(file.readAsStringSync()).map((m) {
+    final uri = m.group(1)!;
+    if (uri.startsWith('package:$_package/')) {
+      return uri.substring('package:$_package/'.length);
+    }
+    if (uri.startsWith('package:') || uri.startsWith('dart:')) return null;
+    // Relative import: resolve against the importing file, then relativize
+    // to lib/. Escapes out of lib/ come back with a leading '..'.
+    return p.relative(p.normalize(p.join(fileDir, uri)), from: libDir);
+  });
+}
+
+List<File> _dartFilesUnder(String dir) {
+  final root = Directory(dir);
+  if (!root.existsSync()) return const [];
+  return root
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .where((f) => !f.path.endsWith('.g.dart'))
+      .toList();
+}
+
+/// 'features/shipping/data/x.dart' -> 'shipping'; null when not in a feature.
+String? _featureOf(String libRelative) {
+  final parts = p.split(libRelative);
+  if (parts.length < 2 || parts.first != 'features') return null;
+  return parts[1];
+}
+
+void main() {
+  final libFiles = _dartFilesUnder('lib');
+  final libDir = p.join(Directory.current.path, 'lib');
+
+  test('lib/ is non-empty (guards against a silently vacuous suite)', () {
+    expect(libFiles, isNotEmpty);
+  });
+
+  test('no file reaches into another feature, barrel or not', () {
+    final violations = <String>[];
+
+    for (final file in libFiles) {
+      final self = p.relative(file.path, from: libDir);
+      final owner = _featureOf(self);
+
+      for (final target in _localTargets(file)) {
+        if (target == null) continue;
+        final targetFeature = _featureOf(target);
+        if (targetFeature == null) continue;
+        if (targetFeature == owner) continue;
+        violations.add('$self -> $target');
+      }
+    }
+
+    // A feature may only be reached from app/ or pages/, and only through
+    // its barrel. Both of those are checked by the next two tests; here the
+    // rule is simply: a feature never reaches another feature.
+    final featureToFeature = violations
+        .where((v) => _featureOf(v.split(' -> ').first) != null)
+        .toList();
+
+    expect(
+      featureToFeature,
+      isEmpty,
+      reason:
+          'features must not import other features:\n${featureToFeature.join('\n')}',
+    );
+  });
+
+  test('app/ and pages/ reach features only through the barrel', () {
+    final violations = <String>[];
+
+    for (final file in libFiles) {
+      final self = p.relative(file.path, from: libDir);
+      if (_featureOf(self) != null) continue;
+
+      for (final target in _localTargets(file)) {
+        if (target == null) continue;
+        final feature = _featureOf(target);
+        if (feature == null) continue;
+        final expected = p.join('features', feature, '$feature.dart');
+        if (p.equals(target, expected)) continue;
+        violations.add('$self -> $target (expected $expected)');
+      }
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason: 'only the feature barrel is public:\n${violations.join('\n')}',
+    );
+  });
+
+  test('shared/ never depends upward', () {
+    final violations = <String>[];
+
+    for (final file in libFiles) {
+      final self = p.relative(file.path, from: libDir);
+      if (!p.split(self).first.startsWith('shared')) continue;
+
+      for (final target in _localTargets(file)) {
+        if (target == null) continue;
+        final top = p.split(target).first;
+        if (top == 'features' || top == 'pages' || top == 'app') {
+          violations.add('$self -> $target');
+        }
+      }
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason:
+          'shared/ must not import app/, pages/ or features/:\n'
+          '${violations.join('\n')}',
+    );
+  });
+
+  test('features/ never depends on pages/ or app/', () {
+    final violations = <String>[];
+
+    for (final file in libFiles) {
+      final self = p.relative(file.path, from: libDir);
+      if (_featureOf(self) == null) continue;
+
+      for (final target in _localTargets(file)) {
+        if (target == null) continue;
+        final top = p.split(target).first;
+        if (top == 'pages' || top == 'app') violations.add('$self -> $target');
+      }
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason:
+          'features/ must not import pages/ or app/:\n'
+          '${violations.join('\n')}',
+    );
+  });
+
+  test('transport types stay inside data/ and shared/network/', () {
+    final violations = <String>[];
+
+    for (final file in libFiles) {
+      final self = p.relative(file.path, from: libDir);
+      final parts = p.split(self);
+      final inDataLayer = parts.contains('data');
+      final inNetwork = p.equals(
+        p.join(parts[0], parts.length > 1 ? parts[1] : ''),
+        p.join('shared', 'network'),
+      );
+      if (inDataLayer || inNetwork) continue;
+
+      for (final target in _localTargets(file)) {
+        if (target == null) continue;
+        if (p.equals(target, p.join('shared', 'network', 'api_client.dart'))) {
+          violations.add('$self -> $target');
+        }
+      }
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason:
+          'ApiClient/ApiException belong to data/:\n${violations.join('\n')}',
+    );
+  });
+}
