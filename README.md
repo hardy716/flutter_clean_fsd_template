@@ -436,7 +436,7 @@ real domain logic.
 ## 7. One tap, end to end
 
 The title promises further than the code goes on purpose: the write path's terminal `submit` is a
-deliberate stub (`throw UnimplementedError(...)`, `order_submission.dart:52`), not a cut corner —
+deliberate stub (`throw UnimplementedError(...)`, `order_submission.dart:55`), not a cut corner —
 a real app's `orderRepository.submit(...)` call is the one line that belongs to that app, not to
 this template.
 
@@ -676,6 +676,36 @@ printf "import '../shipping/shipping.dart';\n" >> lib/features/payment/payment.d
 flutter test test/architecture/dependency_rule_test.dart   # expect: the feature dependency graph must be acyclic
 git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
 
+# rule 2c. A 2-cycle alone cannot tell real cycle detection apart from a DFS that only
+#    checks the back-edge to its immediate parent — both catch 2b identically. A third
+#    feature settles it: a 3-node CYCLE must still be caught, full path rendered.
+mkdir -p lib/features/coupon
+printf "library;\n" > lib/features/coupon/coupon.dart
+printf "import '../payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
+printf "import '../coupon/coupon.dart';\n" >> lib/features/payment/payment.dart
+printf "import '../shipping/shipping.dart';\n" >> lib/features/coupon/coupon.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: the feature dependency graph must be acyclic: coupon -> shipping -> payment -> coupon
+git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
+rm -rf lib/features/coupon
+
+# rule 2d. The same three features as a chain, same edges minus the one that closes the
+#    loop, must PASS — the restored permission survives a chain, not just a single edge.
+mkdir -p lib/features/coupon
+printf "library;\n" > lib/features/coupon/coupon.dart
+printf "import '../payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
+printf "import '../coupon/coupon.dart';\n" >> lib/features/payment/payment.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: +6: All tests passed!
+git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
+rm -rf lib/features/coupon
+
+# rule 2e. A cycle written with package: absolute imports must be caught too, not only
+#    relative ones — hardys' own examples use the package: form, so that is the idiom a
+#    user will actually write, and the resolver must not be bypassable by import style.
+printf "import 'package:feature_first_template/features/payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
+printf "import 'package:feature_first_template/features/shipping/shipping.dart';\n" >> lib/features/payment/payment.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: the feature dependency graph must be acyclic
+git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
+
 # rule 3 (from outside features/ entirely — app/ or pages/ reaching internals directly)
 printf "import '../../features/shipping/domain/entities/shipping_address.dart';\n" >> lib/pages/order/order_page.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: only the feature barrel is public
@@ -713,12 +743,16 @@ flutter test test/architecture/dependency_rule_test.dart   # expect: only "lib/ 
 mv lib_disabled_probe lib
 ```
 
-All eight invocations reproduced, each failing with exactly the message quoted above and only
+All eleven invocations reproduced, each failing with exactly the message quoted above and only
 that assertion — import targets were chosen to resolve to real files, so a Dart compile error can
 never masquerade as the rule biting. **Rule 2a is the one that matters most**: a test that still
 enforced the old blanket feature→feature ban would fail 2b identically and look correct; only 2a
 — the edge passing — proves the permission in the rule as hardys wrote it was actually restored.
-Every revert returns to `+6: All tests passed!`.
+**2c–2e close the gap a 2-cycle alone leaves open**: a DFS that only checks the back-edge to its
+immediate parent would pass 2c's 3-node cycle as cleanly as a real one, so 2c/2d together (cycle
+caught, chain passes) are what actually distinguish them; 2e rules out bypassing the rule by
+import style, since `package:` absolute imports are the form hardys' own examples use. Every
+revert returns to `+6: All tests passed!`.
 
 Re-run these after editing the test itself.
 
