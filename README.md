@@ -669,9 +669,8 @@ box and "Held by" table), not by position in the script below.
 printf "import '../payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: +6: All tests passed!
 
-# rule 2b. Closing the loop into a cycle must FAIL. (2a's edge is still in place here —
-#    this is what actually proves the permission in 2a was restored: a test that still
-#    enforced the old blanket ban would fail this one too, for the wrong reason.)
+# rule 2b. Do NOT revert 2a's edge first — a cycle needs both edges present
+#    simultaneously. Closing the loop must FAIL.
 printf "import '../shipping/shipping.dart';\n" >> lib/features/payment/payment.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: the feature dependency graph must be acyclic
 git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
@@ -743,16 +742,21 @@ flutter test test/architecture/dependency_rule_test.dart   # expect: only "lib/ 
 mv lib_disabled_probe lib
 ```
 
-All eleven invocations reproduced, each failing with exactly the message quoted above and only
-that assertion — import targets were chosen to resolve to real files, so a Dart compile error can
-never masquerade as the rule biting. **Rule 2a is the one that matters most**: a test that still
-enforced the old blanket feature→feature ban would fail 2b identically and look correct; only 2a
-— the edge passing — proves the permission in the rule as hardys wrote it was actually restored.
-**2c–2e close the gap a 2-cycle alone leaves open**: a DFS that only checks the back-edge to its
-immediate parent would pass 2c's 3-node cycle as cleanly as a real one, so 2c/2d together (cycle
-caught, chain passes) are what actually distinguish them; 2e rules out bypassing the rule by
-import style, since `package:` absolute imports are the form hardys' own examples use. Every
-revert returns to `+6: All tests passed!`.
+Nine of these eleven invocations fail with exactly the message quoted above and only that
+assertion — import targets were chosen to resolve to real files, so a Dart compile error can
+never masquerade as the rule biting. **2a and 2d are expected to PASS, by design** — they are not
+failures, they are the proof that the restored permission actually works: 2a shows one
+unidirectional edge is legal, 2d shows the permission survives a chain, not just a single edge.
+Running 2a and reading `+6: All tests passed!` is the test behaving correctly, not a regression.
+
+**Rule 2a is the one that matters most**: a test that still enforced the old blanket
+feature→feature ban would fail 2b identically and look correct; only 2a — passing — proves the
+permission in the rule as hardys wrote it was actually restored. **2c and 2e close the gap a
+2-cycle alone leaves open**: a DFS that only checks the back-edge to its immediate parent lets
+2c's 3-node cycle through undetected while still catching 2b's 2-cycle, so 2c (caught) paired with
+2d (passes) is what actually distinguishes a correct cycle search from that weaker check; 2e rules
+out bypassing the rule by import style, since `package:` absolute imports are the form hardys' own
+examples use. Every revert returns to `+6: All tests passed!`.
 
 Re-run these after editing the test itself.
 
