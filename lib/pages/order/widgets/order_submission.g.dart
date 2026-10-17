@@ -10,14 +10,16 @@ part of 'order_submission.dart';
 // ignore_for_file: type=lint, type=warning
 /// Cross-feature coordination state for the order page.
 ///
-/// This lives in `pages/order/widgets/`, NOT in a `features/order`, and that
-/// is the standard's rule, not an accident: a provider that reads two
-/// independent features belongs to the thing that assembles them. Putting it
-/// in `features/order` would make `features/order -> features/shipping` and
-/// `features/order -> features/payment` real edges, which is exactly how
-/// feature graphs become cyclic (the classic case being `cart <-> coupon`).
-/// Hoisting to the assembly layer gives the cycle ban an escape hatch instead
-/// of only a prohibition.
+/// This lives in `pages/order/widgets/`, not in a `features/order`: a
+/// provider that reads two independent features belongs to the thing that
+/// assembles them.
+///
+/// `features/order` would be legal here — `features/order -> features/shipping`
+/// and `features/order -> features/payment` are two edges and no cycle — but
+/// it is not preferred. The moment `payment` needs the order total, the
+/// graph closes into a cycle and the architecture test fails on code that
+/// was fine the day it was written (the classic case being `cart <-> coupon`).
+/// Hoisting to the assembly layer avoids ever reaching that edge.
 ///
 /// This provider does NOT declare `dependencies: [currentOrderId]` — it never
 /// reads `currentOrderIdProvider` directly, only the two features' unscoped
@@ -30,14 +32,16 @@ final canSubmitOrderProvider = CanSubmitOrderProvider._();
 
 /// Cross-feature coordination state for the order page.
 ///
-/// This lives in `pages/order/widgets/`, NOT in a `features/order`, and that
-/// is the standard's rule, not an accident: a provider that reads two
-/// independent features belongs to the thing that assembles them. Putting it
-/// in `features/order` would make `features/order -> features/shipping` and
-/// `features/order -> features/payment` real edges, which is exactly how
-/// feature graphs become cyclic (the classic case being `cart <-> coupon`).
-/// Hoisting to the assembly layer gives the cycle ban an escape hatch instead
-/// of only a prohibition.
+/// This lives in `pages/order/widgets/`, not in a `features/order`: a
+/// provider that reads two independent features belongs to the thing that
+/// assembles them.
+///
+/// `features/order` would be legal here — `features/order -> features/shipping`
+/// and `features/order -> features/payment` are two edges and no cycle — but
+/// it is not preferred. The moment `payment` needs the order total, the
+/// graph closes into a cycle and the architecture test fails on code that
+/// was fine the day it was written (the classic case being `cart <-> coupon`).
+/// Hoisting to the assembly layer avoids ever reaching that edge.
 ///
 /// This provider does NOT declare `dependencies: [currentOrderId]` — it never
 /// reads `currentOrderIdProvider` directly, only the two features' unscoped
@@ -49,14 +53,16 @@ final class CanSubmitOrderProvider extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
   /// Cross-feature coordination state for the order page.
   ///
-  /// This lives in `pages/order/widgets/`, NOT in a `features/order`, and that
-  /// is the standard's rule, not an accident: a provider that reads two
-  /// independent features belongs to the thing that assembles them. Putting it
-  /// in `features/order` would make `features/order -> features/shipping` and
-  /// `features/order -> features/payment` real edges, which is exactly how
-  /// feature graphs become cyclic (the classic case being `cart <-> coupon`).
-  /// Hoisting to the assembly layer gives the cycle ban an escape hatch instead
-  /// of only a prohibition.
+  /// This lives in `pages/order/widgets/`, not in a `features/order`: a
+  /// provider that reads two independent features belongs to the thing that
+  /// assembles them.
+  ///
+  /// `features/order` would be legal here — `features/order -> features/shipping`
+  /// and `features/order -> features/payment` are two edges and no cycle — but
+  /// it is not preferred. The moment `payment` needs the order total, the
+  /// graph closes into a cycle and the architecture test fails on code that
+  /// was fine the day it was written (the classic case being `cart <-> coupon`).
+  /// Hoisting to the assembly layer avoids ever reaching that edge.
   ///
   /// This provider does NOT declare `dependencies: [currentOrderId]` — it never
   /// reads `currentOrderIdProvider` directly, only the two features' unscoped

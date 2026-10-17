@@ -1,7 +1,10 @@
-# feature_first_template
+# Clean FSD for Flutter
 
-**The executable standard for new Flutter projects.** Feature-first structure, Riverpod code
+**The executable standard for new Flutter projects.** The package is `feature_first_template`;
+this repository is the executable form of the standard. Feature-first structure, Riverpod code
 generation, and a dependency rule enforced by a test instead of by a code reviewer.
+
+Architecture designed by hardys; this file is its only canonical home.
 
 Copy it, rename the package, start building. A fresh clone analyzes clean and passes its tests
 with no code-generation step.
@@ -47,9 +50,10 @@ with no code-generation step.
 
 Layer-first Clean Architecture spreads one feature's change across `data/`, `domain/` and
 `presentation/` trees that live far apart — *shotgun surgery*. Feature-Sliced Design fixes the
-cohesion but buys it with deep layer nesting. This standard keeps the vertical slice and spends
-the saved depth on two things instead: a **stateless assembly layer** and a **dependency rule a
-machine checks**.
+cohesion but buys it with deep layer nesting. **Clean FSD** keeps FSD's vertical slice, drops
+FSD's layer depth, and keeps Clean Architecture's dependency direction — but machine-checked by a
+test instead of held by a reviewer. The depth it saves goes to two things instead: a **stateless
+assembly layer** and a **dependency rule a machine checks**.
 
 ```
                     ┌───────────────────────────────────────────────┐
@@ -84,15 +88,18 @@ machine checks**.
                     │    network · route constants · session        │   knows nothing above
                     └───────────────────────────────────────────────┘
 
-   features/shipping  ──✗──  features/payment
-   Features never reach each other. Not through internals, not through the public barrel.
+   features/shipping  ──▶──  features/payment     one unidirectional barrel edge: legal
+   features/shipping  ◀──▶──  features/payment    a cycle: never legal, in either direction
+   A feature may read another feature's barrel — read-only, one direction. Its internals are
+   never reachable from outside it, and the feature graph must stay acyclic.
 ```
 
 Three claims that diagram makes, each checked by a test in [§9](#9-enforcement-the-architecture-test):
 
 ```
   ✓ every arrow points DOWN            ✗ no arrow points up
-  ✓ features touch only shared/        ✗ no feature → feature edge, ever
+  ✓ features touch shared/ freely,     ✗ no cycle in the feature graph
+    and each other's barrels
   ✓ pages/ and app/ enter a feature    ✗ nothing outside a feature imports its internals
     only through its barrel
 ```
@@ -164,7 +171,7 @@ lib/
 │           ├── order_submission.dart  canSubmitOrder + submitOrderAction  ← cross-feature state
 │           └── order_submit_button.dart
 │
-├── features/ ────────────────────── VERTICAL SLICES.  shared/ only. Never another feature.
+├── features/ ────────────────────── VERTICAL SLICES.  shared/ + other features' barrels (acyclic).
 │   ├── shipping/
 │   │   ├── shipping.dart ············ ★ PUBLIC BARREL — the only file outsiders may import
 │   │   ├── data/
@@ -174,7 +181,9 @@ lib/
 │   │   └── presentation/
 │   │       ├── notifiers/shipping_notifier.dart  AsyncNotifier + saveShippingAddressMutation
 │   │       └── widgets/shipping_address_section.dart   owns its own loading/error/data UI
-│   └── payment/ ····················· same shape
+│   └── payment/ ····················· NOT "same shape": no *_remote_data_source.dart, barrel
+│                                       exports a projection but no action — the shape is a
+│                                       template, not a quota
 │
 └── shared/ ──────────────────────── DOMAIN-FREE INFRA.  Imports nothing above it.
     ├── network/api_client.dart ······ ApiClient, ApiException
@@ -184,11 +193,15 @@ lib/
         └── current_order.dart ······· scoped provider for the route param (§8)
 ```
 
+Relative to the original design's tree, this template flattens `data/datasources/` and
+`data/repositories/` into a single `data/` — two files, and the extra depth buys nothing.
+(`domain/repositories/` is gone for a different reason — amendment ⑤, below.)
+
 | Layer | Holds | May import | Lifecycle |
 |---|---|---|---|
 | `app/` | router, observers, app shell | `pages/`, `features/` barrels, `shared/` | whole app |
 | `pages/` | layout, cross-feature coordination | `features/` barrels, `shared/`, own `widgets/` | one route |
-| `features/<x>/` | one business capability, end to end | `shared/` **only** | its own subtree |
+| `features/<x>/` | one business capability, end to end | `shared/` + other features' **barrels** (acyclic) | its own subtree |
 | `shared/` | network, route constants, session | `shared/` only | whole app |
 
 ---
@@ -205,6 +218,9 @@ lib/
       │                   │                 │              │
       │                   ▼                 ▼              ▼
       └──────────────▶ shared/ ◀────────────┴──────────────┘
+
+    features/<x>  ────────▶  features/<y>   (via barrel — legal, as long as this stays
+                                              one-directional: <y> must not import <x> back)
 ```
 
 ```
@@ -212,8 +228,8 @@ lib/
 
     shared/        ──✗──▶  app/   pages/   features/        "never depends upward"
     features/<x>   ──✗──▶  app/   pages/                    "never depends on pages/ or app/"
-    features/<x>   ──✗──▶  features/<y>                     even via features/<y>/<y>.dart
-    anything       ──✗──▶  features/<y>/data|domain|presentation/…   barrel or nothing
+    anything       ──✗──▶  features/<y>/data|domain|presentation/…   internals, barrel or nothing
+    features/<x>   ──✗──▶  features/<y> ──✗──▶ features/<x>          a cycle in the feature graph
     presentation/  ──✗──▶  shared/network/                  ApiClient stays in data/
 ```
 
@@ -223,13 +239,16 @@ Full matrix — rows import columns:
 |---|---|---|---|---|---|
 | `app/` | — | ✅ | ✅ | ❌ | ✅ |
 | `pages/<p>/` | ❌ | ✅ own page's `widgets/` | ✅ | ❌ | ✅ |
-| `features/<x>/` | ❌ | ❌ | ❌ | ✅ **own only** | ✅ |
+| `features/<x>/` | ❌ | ❌ | ✅ **if acyclic** | ✅ **own only** | ✅ |
 | `shared/` | ❌ | ❌ | ❌ | ❌ | ✅ |
 | `test/` | ✅ | ✅ | ✅ | ✅ **exempt on purpose** | ✅ |
 
-**This is stricter than a typical feature-first write-up.** A feature may not reach another
-feature *at all*, public barrel included. Coordination that spans two features is hoisted to the
-assembly layer — see [§6 ④](#6-the-five-principles).
+**A feature may import another feature's barrel, as long as the feature graph stays acyclic.**
+Internals are never reachable from outside their own feature, barrel included for everyone
+except that feature itself. The house preference is still to hoist cross-feature coordination to
+the assembly layer by default — a direct barrel edge is for the case where one feature genuinely
+owns data another needs (the original design's `User` / `features/auth` case) — see
+[§6 ④](#6-the-five-principles).
 
 **`test/` is exempt deliberately.** Tests import `data/` and notifier files directly — for example
 `test/features/shipping/shipping_notifier_test.dart` reads `shippingNotifierProvider`, which the
@@ -240,8 +259,8 @@ this by routing test imports through barrels.
 
 ## 6. The five principles
 
-The original design states five principles. Four are adopted as written; the amendments below are
-marked, with the reason.
+The original design states five principles. Two are adopted as written (② and ④); the amendments
+below are marked, with the reason.
 
 ### ① Pages hold no business state
 
@@ -340,14 +359,26 @@ and `_OrderBody` is itself a `StatelessWidget`.
 `unsupported_provider_value` — and **none of them enforces import boundaries**. That is what
 [§9](#9-enforcement-the-architecture-test) is for.
 
-### ④ Data ownership, with a cycle escape hatch
+### ④ Data ownership, cycles are not allowed
 
-A shared entity is owned by its closest feature: `ShippingAddress` belongs to
-`features/shipping`. Cross-feature **coordination state** is the hard case, and the original
-design leaves it to a prohibition only. This standard gives it a destination.
+**Adopted as written — no amendment.** A shared entity is owned by its closest feature:
+`ShippingAddress` belongs to `features/shipping`. For cross-feature **coordination state**, the
+original design's rule is: a feature may read another feature's barrel — read-only providers or
+entities, one direction — and feature-to-feature **cycles** are strictly forbidden. Mechanically
+that is four obligations:
+
+| | Obligation | Held by |
+|---|---|---|
+| i | a feature may import another feature's **barrel** | permitted — no assertion |
+| ii | nothing outside a feature imports its **internals** | **test** ([§9](#9-enforcement-the-architecture-test) rule 3) |
+| iii | the feature→feature graph has **no cycles** | **test** ([§9](#9-enforcement-the-architecture-test) rule 2) |
+| iv | edges carry **read-only** providers/entities only | **review**, via ③'s barrel exports |
+
+A test can see edges and cycles; it cannot see whether what crosses an edge is read-only. That is
+what ③ withholding notifiers from the barrel is for.
 
 ```
-   ✗ WHAT THIS TEMPLATE DOES NOT DO          ✓ WHAT IT DOES
+   ✗ NOT A VIOLATION, JUST NOT PREFERRED      ✓ THE TEMPLATE'S DEFAULT
 
        features/order                          pages/order/widgets/order_submission.dart
          │          │                              │                    │
@@ -355,17 +386,20 @@ design leaves it to a prohibition only. This standard gives it a destination.
     features/   features/                   isShippingValid        isPaymentMethodValid
     shipping     payment                    (read-only barrel projections)
 
-    Two real feature→feature edges.          Zero feature→feature edges.
-    Then "payment needs the order total"     features/order DOES NOT EXIST — on purpose.
-    and the graph is cyclic.                 The assembler owns the coordination.
+    Two edges, no cycle — legal under ④.     Zero feature→feature edges.
+    But the moment "payment needs the        features/order is legal but not built here.
+    order total" too, the graph closes        The assembler owns the coordination instead,
+    into a cycle and test rule 2 fails         so no edge ever has to close.
+    on code that was fine yesterday.
     (classic case: cart ↔ coupon)
 ```
 
 Worked example — `lib/pages/order/widgets/order_submission.dart` holds `canSubmitOrderProvider`
 and `submitOrderActionProvider` itself, reading only the two features' public read-only
-projections. Creating `features/order` instead would make `features/order → features/shipping`
-and `features/order → features/payment` real edges, which is exactly how feature graphs become
-cyclic.
+projections. Creating `features/order` instead would be **legal** — `features/order →
+features/shipping` and `features/order → features/payment` are two edges and no cycle — but it
+is a preference against, not a prohibition: it is the shortest path to a cycle the day a third
+dependency appears.
 
 ### ⑤ No pass-through UseCases
 
@@ -400,6 +434,11 @@ real domain logic.
 ---
 
 ## 7. One tap, end to end
+
+The title promises further than the code goes on purpose: the write path's terminal `submit` is a
+deliberate stub (`throw UnimplementedError(...)`, `order_submission.dart:52`), not a cut corner —
+a real app's `orderRepository.submit(...)` call is the one line that belongs to that app, not to
+this template.
 
 **Read path** — how the shipping block fills itself in:
 
@@ -555,13 +594,19 @@ there is no separate CI wiring to forget.
                              ▼
       ┌──────────────────────────────────────────────────────────────┐
       │ 1  lib/ is non-empty (guards against a silently vacuous suite)│
-      │ 2  no file reaches into another feature, barrel or not        │
-      │ 3  app/ and pages/ reach features only through the barrel     │
+      │ 2  the feature dependency graph is acyclic                    │
+      │ 3  nothing outside a feature imports its internals (barrel    │
+      │    only)                                                      │
       │ 4  shared/ never depends upward                               │
       │ 5  features/ never depends on pages/ or app/                  │
       │ 6  transport types stay inside data/ and shared/network/      │
       └──────────────────────────────────────────────────────────────┘
 ```
+
+**Rule 2 is vacuous in the tree as shipped.** There are currently zero feature→feature edges, so
+an acyclicity check over an empty edge set passes trivially — it will keep passing right up until
+someone adds an edge that closes a loop. A green suite here is not, by itself, evidence the rule
+bites; [§9.1](#91-proving-the-test-actually-bites)'s probe 2a/2b is.
 
 Which rules a machine can hold, and which a human must:
 
@@ -569,8 +614,11 @@ Which rules a machine can hold, and which a human must:
 |---|---|
 | ① pages hold no business state | **review** — not expressible as an import check |
 | ② three-tier `ref.watch` localization | **review** |
-| ③ barrel is the public API | **test 2, 3** |
-| ④ no feature→feature edge / no cycles | **test 2** |
+| ③ barrel is the public API | **test 3** |
+| ④i a feature may import another's barrel | permitted — no assertion |
+| ④ii nothing outside a feature reaches its internals | **test 3** |
+| ④iii the feature graph has no cycles | **test 2** — vacuous here; see note above |
+| ④iv edges carry read-only providers/entities only | **review**, via ③'s barrel exports |
 | ⑤ no pass-through UseCase, no 1-impl interface | **review** |
 | `shared/` never upward | **test 4** |
 | `features/` never imports `pages/` or `app/` | **test 5** |
@@ -613,34 +661,50 @@ This happened once by accident during the original verification pass. The indivi
 held — each probe's own violation message cannot be faked by a race or an empty tree — but only
 because nobody's injection and nobody's `mv` collided badly enough to flip a verdict.
 
-```
-# 1. "no file reaches into another feature, barrel or not"
-printf "import '../payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
-flutter test test/architecture/dependency_rule_test.dart   # expect: features must not import other features
-git checkout -- lib/features/shipping/shipping.dart
+Probes are labeled by **rule number** (matching [§9](#9-enforcement-the-architecture-test)'s
+box and "Held by" table), not by position in the script below.
 
-# 2. "app/ and pages/ reach features only through the barrel"
+```
+# rule 2a. ONE unidirectional feature->feature barrel edge is now LEGAL — this must PASS.
+printf "import '../payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: +6: All tests passed!
+
+# rule 2b. Closing the loop into a cycle must FAIL. (2a's edge is still in place here —
+#    this is what actually proves the permission in 2a was restored: a test that still
+#    enforced the old blanket ban would fail this one too, for the wrong reason.)
+printf "import '../shipping/shipping.dart';\n" >> lib/features/payment/payment.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: the feature dependency graph must be acyclic
+git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
+
+# rule 3 (from outside features/ entirely — app/ or pages/ reaching internals directly)
 printf "import '../../features/shipping/domain/entities/shipping_address.dart';\n" >> lib/pages/order/order_page.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: only the feature barrel is public
 git checkout -- lib/pages/order/order_page.dart
 
-# 3. "shared/ never depends upward"  (import the barrel itself, so this doesn't
-#    also trip rule 2 and muddy which assertion actually caught it)
+# rule 3 (from a sibling feature reaching internals directly, not through the barrel —
+#    this is the case the old rule 2 used to also forbid as a feature->feature edge;
+#    under (b) the edge itself is legal, but only via the barrel, never like this)
+printf "import '../payment/domain/entities/payment_method.dart';\n" >> lib/features/shipping/shipping.dart
+flutter test test/architecture/dependency_rule_test.dart   # expect: only the feature barrel is public
+git checkout -- lib/features/shipping/shipping.dart
+
+# rule 4 (shared/ never depends upward; import the barrel itself, so this doesn't
+#    also trip rule 2 or 3 and muddy which assertion actually caught it)
 printf "import '../../features/shipping/shipping.dart';\n" >> lib/shared/network/api_client.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: shared/ must not import app/, pages/ or features/
 git checkout -- lib/shared/network/api_client.dart
 
-# 4. "features/ never depends on pages/ or app/"
+# rule 5 (features/ never depends on pages/ or app/)
 printf "import '../../../app/app.dart';\n" >> lib/features/shipping/data/shipping_repository.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: features/ must not import pages/ or app/
 git checkout -- lib/features/shipping/data/shipping_repository.dart
 
-# 5. "transport types stay inside data/ and shared/network/"
+# rule 6 (transport types stay inside data/ and shared/network/)
 printf "import '../../../../shared/network/api_client.dart';\n" >> lib/features/shipping/presentation/widgets/shipping_address_section.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: ApiClient/ApiException belong to data/
 git checkout -- lib/features/shipping/presentation/widgets/shipping_address_section.dart
 
-# 6. "lib/ is non-empty" — the guard against a silently vacuous suite itself.
+# rule 1 ("lib/ is non-empty") — the guard against a silently vacuous suite itself.
 #    With lib/ absent, the other five assertions pass vacuously (no files to
 #    violate anything), which is exactly the failure mode this guard exists
 #    to catch.
@@ -649,9 +713,12 @@ flutter test test/architecture/dependency_rule_test.dart   # expect: only "lib/ 
 mv lib_disabled_probe lib
 ```
 
-All six reproduced on `0362dcf`: each break fails with exactly the message quoted above and only
+All eight invocations reproduced, each failing with exactly the message quoted above and only
 that assertion — import targets were chosen to resolve to real files, so a Dart compile error can
-never masquerade as the rule biting. Every revert returns to `+6: All tests passed!`.
+never masquerade as the rule biting. **Rule 2a is the one that matters most**: a test that still
+enforced the old blanket feature→feature ban would fail 2b identically and look correct; only 2a
+— the edge passing — proves the permission in the rule as hardys wrote it was actually restored.
+Every revert returns to `+6: All tests passed!`.
 
 Re-run these after editing the test itself.
 

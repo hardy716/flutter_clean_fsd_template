@@ -57,7 +57,68 @@ void main() {
     expect(libFiles, isNotEmpty);
   });
 
-  test('no file reaches into another feature, barrel or not', () {
+  test('the feature dependency graph is acyclic', () {
+    // A feature may import another feature's barrel — one unidirectional
+    // edge is legal. Only a cycle in the feature graph is not. Internals
+    // edges are included here too (they are already illegal under the next
+    // test) so the cycle check stays robust even if that rule is ever
+    // loosened.
+    final edges = <String, Set<String>>{};
+
+    for (final file in libFiles) {
+      final self = p.relative(file.path, from: libDir);
+      final owner = _featureOf(self);
+      if (owner == null) continue;
+
+      for (final target in _localTargets(file)) {
+        if (target == null) continue;
+        final targetFeature = _featureOf(target);
+        if (targetFeature == null) continue;
+        if (targetFeature == owner) continue;
+        edges.putIfAbsent(owner, () => <String>{}).add(targetFeature);
+      }
+    }
+
+    final cycles = <String>{};
+    final visiting = <String>{};
+    final visited = <String>{};
+    final path = <String>[];
+
+    void dfs(String node) {
+      if (visited.contains(node)) return;
+      visiting.add(node);
+      path.add(node);
+
+      final targets = (edges[node] ?? const <String>{}).toList()..sort();
+      for (final next in targets) {
+        if (visiting.contains(next)) {
+          final start = path.indexOf(next);
+          cycles.add([...path.sublist(start), next].join(' -> '));
+        } else {
+          dfs(next);
+        }
+      }
+
+      visiting.remove(node);
+      path.removeLast();
+      visited.add(node);
+    }
+
+    for (final node in edges.keys.toList()..sort()) {
+      dfs(node);
+    }
+
+    final sortedCycles = cycles.toList()..sort();
+
+    expect(
+      sortedCycles,
+      isEmpty,
+      reason:
+          'the feature dependency graph must be acyclic:\n${sortedCycles.join('\n')}',
+    );
+  });
+
+  test('nothing outside a feature imports its internals', () {
     final violations = <String>[];
 
     for (final file in libFiles) {
@@ -66,39 +127,9 @@ void main() {
 
       for (final target in _localTargets(file)) {
         if (target == null) continue;
-        final targetFeature = _featureOf(target);
-        if (targetFeature == null) continue;
-        if (targetFeature == owner) continue;
-        violations.add('$self -> $target');
-      }
-    }
-
-    // A feature may only be reached from app/ or pages/, and only through
-    // its barrel. Both of those are checked by the next two tests; here the
-    // rule is simply: a feature never reaches another feature.
-    final featureToFeature = violations
-        .where((v) => _featureOf(v.split(' -> ').first) != null)
-        .toList();
-
-    expect(
-      featureToFeature,
-      isEmpty,
-      reason:
-          'features must not import other features:\n${featureToFeature.join('\n')}',
-    );
-  });
-
-  test('app/ and pages/ reach features only through the barrel', () {
-    final violations = <String>[];
-
-    for (final file in libFiles) {
-      final self = p.relative(file.path, from: libDir);
-      if (_featureOf(self) != null) continue;
-
-      for (final target in _localTargets(file)) {
-        if (target == null) continue;
         final feature = _featureOf(target);
         if (feature == null) continue;
+        if (feature == owner) continue;
         final expected = p.join('features', feature, '$feature.dart');
         if (p.equals(target, expected)) continue;
         violations.add('$self -> $target (expected $expected)');
