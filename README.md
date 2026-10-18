@@ -1,6 +1,6 @@
 # Clean FSD for Flutter
 
-**The executable standard for new Flutter projects.** The package is `feature_first_template`;
+**The executable standard for new Flutter projects.** The package is `flutter_clean_fsd_template`;
 this repository is the executable form of the standard. Feature-first structure, Riverpod code
 generation, and a dependency rule enforced by a test instead of by a code reviewer.
 
@@ -112,20 +112,25 @@ Three claims that diagram makes, each checked by a test in [§9](#9-enforcement-
   1. copy this repository
           │
   2. rename the package — three required edits, then a platform pass before you ship:
-          │     a) pubspec.yaml:1                     name: feature_first_template  ← old value, pick your own
+          │     a) pubspec.yaml:1                     name: flutter_clean_fsd_template  ← old value, pick your own
           │     b) 16 imports in 5 files, all under test/ (lib/ uses relative imports — zero hits):
-          │          grep -rl 'package:feature_first_template/' test
+          │          grep -rl 'package:flutter_clean_fsd_template/' test
           │     c) test/architecture/dependency_rule_test.dart:9
-          │          const _package = 'feature_first_template';
+          │          const _package = 'flutter_clean_fsd_template';
           │          miss this and rules 2-6 go blind to package: imports in lib/ while staying green
           │
-          │     before you ship, not before you build — five platform locations:
-          │          android/app/build.gradle.kts:9,24                            namespace / applicationId
-          │          android/app/src/main/AndroidManifest.xml:3                   android:label
-          │          android/app/src/main/kotlin/dev/buzz/feature_first_template/ ← directory, not just a file
-          │          ios/Runner/Info.plist:18                                     CFBundleName
+          │     before you ship, not before you build — eight platform locations:
+          │          android/app/build.gradle.kts:9,24                                namespace / applicationId
+          │          android/app/src/main/AndroidManifest.xml:3                        android:label
+          │          android/app/src/main/kotlin/dev/buzz/flutter_clean_fsd_template/  ← directory, not just a file
+          │          ios/Runner/Info.plist:18                                          CFBundleName
+          │          ios/Runner.xcodeproj/project.pbxproj:376,392,409,424,556,579       PRODUCT_BUNDLE_IDENTIFIER (×6;
+          │                                                                             lowerCamel — flutterCleanFsdTemplate, not snake)
+          │          ios/Runner/Info.plist:10                                          CFBundleDisplayName
+          │          lib/app/app.dart:22                                               MaterialApp title
           │
-          │     catch-all:  grep -rn 'feature_first_template' . --exclude-dir=.git
+          │     catch-all, case- and separator-insensitive (an exact-string grep misses the lowerCamel pbxproj form):
+          │          grep -rniE 'flutter[-_ ]?clean[-_ ]?fsd[-_ ]?template' . --exclude-dir=.git
           ▼
   3. flutter pub get
           │
@@ -713,9 +718,9 @@ rm -rf lib/features/coupon
 #    relative ones — hardys' own examples use the package: form, so that is the idiom a
 #    user will actually write, and the resolver must not be bypassable by import style.
 #    If you renamed the package (§2), update the literal below to match — a stale
-#    feature_first_template here fails as a Dart resolution error, not as the rule biting.
-printf "import 'package:feature_first_template/features/payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
-printf "import 'package:feature_first_template/features/shipping/shipping.dart';\n" >> lib/features/payment/payment.dart
+#    flutter_clean_fsd_template here fails as a Dart resolution error, not as the rule biting.
+printf "import 'package:flutter_clean_fsd_template/features/payment/payment.dart';\n" >> lib/features/shipping/shipping.dart
+printf "import 'package:flutter_clean_fsd_template/features/shipping/shipping.dart';\n" >> lib/features/payment/payment.dart
 flutter test test/architecture/dependency_rule_test.dart   # expect: the feature dependency graph must be acyclic
 git checkout -- lib/features/shipping/shipping.dart lib/features/payment/payment.dart
 

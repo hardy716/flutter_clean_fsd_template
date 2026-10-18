@@ -1,4 +1,4 @@
-import 'package:feature_first_template/shared/session/session.dart';
+import 'package:flutter_clean_fsd_template/shared/session/session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 

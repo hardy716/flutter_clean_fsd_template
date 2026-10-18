@@ -1,11 +1,11 @@
-import 'package:feature_first_template/features/payment/data/payment_repository.dart';
-import 'package:feature_first_template/features/payment/payment.dart';
-import 'package:feature_first_template/features/payment/presentation/notifiers/payment_notifier.dart';
-import 'package:feature_first_template/features/shipping/data/shipping_repository.dart';
-import 'package:feature_first_template/features/shipping/presentation/notifiers/shipping_notifier.dart';
-import 'package:feature_first_template/features/shipping/shipping.dart';
-import 'package:feature_first_template/pages/order/widgets/order_submission.dart';
-import 'package:feature_first_template/shared/session/current_order.dart';
+import 'package:flutter_clean_fsd_template/features/payment/data/payment_repository.dart';
+import 'package:flutter_clean_fsd_template/features/payment/payment.dart';
+import 'package:flutter_clean_fsd_template/features/payment/presentation/notifiers/payment_notifier.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/data/shipping_repository.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/presentation/notifiers/shipping_notifier.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/shipping.dart';
+import 'package:flutter_clean_fsd_template/pages/order/widgets/order_submission.dart';
+import 'package:flutter_clean_fsd_template/shared/session/current_order.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 

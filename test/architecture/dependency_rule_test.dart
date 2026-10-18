@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-const _package = 'feature_first_template';
+const _package = 'flutter_clean_fsd_template';
 
 /// Every import/export target in [file], as a path relative to `lib/`.
 /// Returns null entries for targets outside this package (pub deps), which

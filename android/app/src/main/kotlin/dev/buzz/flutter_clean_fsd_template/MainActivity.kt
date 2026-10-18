@@ -1,4 +1,4 @@
-package dev.buzz.feature_first_template
+package dev.buzz.flutter_clean_fsd_template
 
 import io.flutter.embedding.android.FlutterActivity
 

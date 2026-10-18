@@ -1,4 +1,4 @@
-name: feature_first_template
+name: flutter_clean_fsd_template
 description: "Executable standard for new Flutter projects: feature-first structure, Riverpod codegen, and a dependency rule enforced by a test."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.

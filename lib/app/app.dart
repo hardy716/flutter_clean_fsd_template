@@ -19,7 +19,7 @@ class App extends HookWidget {
   Widget build(BuildContext context) {
     final router = useMemoized(buildRouter);
     return MaterialApp.router(
-      title: 'Feature-First Template',
+      title: 'Clean FSD',
       routerConfig: router,
     );
   }

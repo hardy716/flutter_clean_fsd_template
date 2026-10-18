@@ -1,4 +1,4 @@
-import 'package:feature_first_template/shared/routing/app_routes.dart';
+import 'package:flutter_clean_fsd_template/shared/routing/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,6 +1,6 @@
-import 'package:feature_first_template/features/shipping/data/shipping_repository.dart';
-import 'package:feature_first_template/features/shipping/presentation/notifiers/shipping_notifier.dart';
-import 'package:feature_first_template/features/shipping/shipping.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/data/shipping_repository.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/presentation/notifiers/shipping_notifier.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/shipping.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
