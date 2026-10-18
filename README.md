@@ -131,6 +131,9 @@ Three claims that diagram makes, each checked by a test in [§9](#9-enforcement-
           │
           │     catch-all, case- and separator-insensitive (an exact-string grep misses the lowerCamel pbxproj form):
           │          grep -rniE 'flutter[-_ ]?clean[-_ ]?fsd[-_ ]?template' . --exclude-dir=.git
+          │
+          │     second catch-all — covers the brand text, not the package name (chosen independently, see above):
+          │          grep -rn 'Clean FSD' lib android ios
           ▼
   3. flutter pub get
           │
