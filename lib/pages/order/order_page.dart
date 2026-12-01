@@ -13,7 +13,7 @@ import 'widgets/order_submit_button.dart';
 /// Two things this page does, and nothing else:
 /// 1. Scopes the route parameter so order-scoped providers can read it
 ///    without every widget taking an `orderId` constructor argument
-///    (README.md §8, route parameters as scoped providers).
+///    (docs/architecture.md, "Route parameters").
 /// 2. Lays out self-contained feature blocks and the cross-feature controller.
 ///
 /// It never `ref.watch`es a feature's business state to build its own layout.

@@ -1,7 +1,8 @@
 include: package:flutter_lints/flutter.yaml
 
 plugins:
-  # Exact pin, for the reason in ../../README.md §10, trap 3: the plugin host
+  # Exact pin, for the reason in ../../docs/decisions/001-toolchain-pins.md
+  # (trap 3): the plugin host
   # resolves this in its own private pubspec, so a caret here can jump versions
   # with no change to any file in this project.
   # No upper-bound RANGE: a constraint containing a space breaks the plugin host.

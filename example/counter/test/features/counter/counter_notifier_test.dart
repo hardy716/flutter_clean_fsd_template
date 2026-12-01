@@ -63,7 +63,8 @@ void main() {
 
       // Deliberate: this screen clears the number and captions "Processing...".
       // That is why the write does NOT go through a riverpod Mutation, which
-      // exists to keep the displayed value on screen (template README §12).
+      // exists to keep the displayed value on screen
+      // (../../docs/decisions/006-mutations-for-writes.md).
       expect(container.read(counterNotifierProvider), isA<CounterLoading>());
 
       await pending;

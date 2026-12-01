@@ -1,7 +1,7 @@
 # Clean FSD — the counter example
 
 The same app as **[hardy716/flutter_fsd_counter](https://github.com/hardy716/flutter_fsd_counter)**,
-built on the four layers of [Clean FSD](../../README.md) instead of canonical Feature-Sliced
+built on the four layers of [Clean FSD](../../docs/architecture.md) instead of canonical Feature-Sliced
 Design. Same screens, same copy, same flows, same latencies — so the diff between the two
 repositories is the architecture and nothing else.
 
@@ -139,8 +139,8 @@ an implementation choice with identical UI.
 | 2 | `CounterAction` **enum** replaces the raw action strings | `name` is already the wire value, so `Last action: increment` is unchanged, and the original's unreachable `Unsupported action:` throw is gone |
 | 3 | The status notifier is **`keepAlive`** | The session notifier is `keepAlive` and reads it, which `riverpod_lint`'s `only_use_keep_alive_inside_keep_alive` rejects. That diagnostic is an `analysis_server_plugin` warning and **cannot** be silenced with `// ignore:`, so it had to be fixed structurally. Session status is app-scoped anyway |
 | 4 | `freezed` **4.0.3**, not 3.2.5 | 3.2.5 does not resolve against `riverpod_generator` on Flutter 3.50.1. freezed 4's only breaking change — no `final` inside constructor parameters — does not apply here |
-| 5 | `flutter_riverpod`, not `hooks_riverpod` | The template pins `hooks_riverpod` for `Mutation` (§12). This app uses neither hooks nor mutations, so the dependency would be dead weight |
-| 6 | `package:material_ui/material_ui.dart` | `package:flutter/material.dart` is deprecated after Flutter 3.47 — see the template's §10, trap 4 |
+| 5 | `flutter_riverpod`, not `hooks_riverpod` | The template pins `hooks_riverpod` for [`Mutation`](../../docs/decisions/006-mutations-for-writes.md). This app uses neither hooks nor mutations, so the dependency would be dead weight |
+| 6 | `package:material_ui/material_ui.dart` | `package:flutter/material.dart` is deprecated after Flutter 3.47 — see [trap 4](../../docs/decisions/001-toolchain-pins.md) |
 | 7 | The four `widgets/app_bars/` files and their helper class became **one** file | The dropped parts were an unused `backRoute` parameter and a `Builder` that wrapped a context it already had. Rendering is identical |
 
 ### The first load, and a correction
@@ -162,11 +162,11 @@ deliberate, each caption is reachable, and
 
 ### Why no `Mutation` here
 
-The template's §12 says writes that must keep the displayed value on screen should go through a
+The template says writes that must keep the displayed value on screen should go through a
 `Mutation`, because a hand-set `AsyncLoading` discards the current value and flickers.
 
 This screen **wants** the value gone: a mutation in flight replaces the number with
-"Processing...", which is the original's behaviour and the thing being reproduced. §12 governs
+"Processing...", which is the original's behaviour and the thing being reproduced. That rule governs
 writes that need the value to survive. This is not one of them, so a plain sealed state is correct
 and a `Mutation` would be the wrong tool. `test/features/counter/counter_notifier_test.dart`
 asserts the clearing behaviour so it cannot be "fixed" later by mistake.

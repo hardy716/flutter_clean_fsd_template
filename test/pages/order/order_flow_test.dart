@@ -57,7 +57,8 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
     await tester.pump();
 
-    // This is the claim §12 makes about writes going through a Mutation: the
+    // This is the claim docs/conventions.md makes about writes going through a
+    // Mutation: the
     // value does NOT disappear behind a spinner. The old address is still
     // rendered while the save is pending.
     expect(find.text(_seededAddress), findsOneWidget);
