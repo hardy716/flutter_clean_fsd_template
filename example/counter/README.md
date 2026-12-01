@@ -130,19 +130,35 @@ possible, and the `git diff --exit-code` above is the only thing that catches it
 
 ## Where this example deliberately differs
 
-Everything a user can see is the original's, with the exceptions below. Each one is a decision, not
-an accident.
+**Exactly one thing a user can see is different**, and it is the first row. Everything below it is
+an implementation choice with identical UI.
 
 | | What changed | Why |
 |---|---|---|
-| 1 | **The first load stays on `CounterInitial`** and captions "Initializing...". Only mutations use `CounterLoading` / "Processing..." | The original declared both states but set `loading` inside `build()`'s bootstrap, which makes "Initializing..." unreachable — and assigning `state` during `build()` is not permitted by Riverpod. Here each caption is reachable and means what it says |
-| 2 | **The home architecture dialog describes Clean FSD's four layers**, and its button reads "Clean FSD Architecture Information" | The dialog documents the code the reader is looking at. Leaving the canonical five-layer text would describe a structure that is not in `lib/` |
-| 3 | `CounterAction` **enum** replaces the raw action strings | `name` is already the wire value, so `Last action: increment` is unchanged, and the original's unreachable `Unsupported action:` throw is gone |
-| 4 | The status notifier is **`keepAlive`** | The session notifier is `keepAlive` and reads it, which `riverpod_lint`'s `only_use_keep_alive_inside_keep_alive` rejects. That diagnostic is an `analysis_server_plugin` warning and **cannot** be silenced with `// ignore:`, so it had to be fixed structurally. Session status is app-scoped anyway |
-| 5 | `freezed` **4.0.3**, not 3.2.5 | 3.2.5 does not resolve against `riverpod_generator` on Flutter 3.50.1. freezed 4's only breaking change — no `final` inside constructor parameters — does not apply here |
-| 6 | `flutter_riverpod`, not `hooks_riverpod` | The template pins `hooks_riverpod` for `Mutation` (§12). This app uses neither hooks nor mutations, so the dependency would be dead weight |
-| 7 | `package:material_ui/material_ui.dart` | `package:flutter/material.dart` is deprecated after Flutter 3.47 — see the template's §10, trap 4 |
-| 8 | The four `widgets/app_bars/` files and their helper class became **one** file | The dropped parts were an unused `backRoute` parameter and a `Builder` that wrapped a context it already had. Rendering is identical |
+| 1 | **The home architecture dialog describes Clean FSD's four layers**, and its button reads "Clean FSD Architecture Information" | The dialog documents the code the reader is looking at. Leaving the canonical five-layer text would describe a structure that is not in `lib/` |
+| 2 | `CounterAction` **enum** replaces the raw action strings | `name` is already the wire value, so `Last action: increment` is unchanged, and the original's unreachable `Unsupported action:` throw is gone |
+| 3 | The status notifier is **`keepAlive`** | The session notifier is `keepAlive` and reads it, which `riverpod_lint`'s `only_use_keep_alive_inside_keep_alive` rejects. That diagnostic is an `analysis_server_plugin` warning and **cannot** be silenced with `// ignore:`, so it had to be fixed structurally. Session status is app-scoped anyway |
+| 4 | `freezed` **4.0.3**, not 3.2.5 | 3.2.5 does not resolve against `riverpod_generator` on Flutter 3.50.1. freezed 4's only breaking change — no `final` inside constructor parameters — does not apply here |
+| 5 | `flutter_riverpod`, not `hooks_riverpod` | The template pins `hooks_riverpod` for `Mutation` (§12). This app uses neither hooks nor mutations, so the dependency would be dead weight |
+| 6 | `package:material_ui/material_ui.dart` | `package:flutter/material.dart` is deprecated after Flutter 3.47 — see the template's §10, trap 4 |
+| 7 | The four `widgets/app_bars/` files and their helper class became **one** file | The dropped parts were an unused `backRoute` parameter and a `Builder` that wrapped a context it already had. Rendering is identical |
+
+### The first load, and a correction
+
+This example keeps the first load on `CounterInitial` ("Initializing...") and uses
+`CounterLoading` ("Processing...") only for mutations — and that reproduces the original exactly,
+which is not what it first looks like.
+
+The original assigns `state = CounterState.loading()` inside the bootstrap its `build()` starts.
+That assignment **never takes effect**: `build()`'s returned `CounterState.initial()` overwrites
+it, so a listener observes only `initial → loaded`, and "Initializing..." is what the screen
+actually shows. Measured on riverpod 3.5 against the original app, not inferred — it does not
+throw, it is simply dead.
+
+So the observable behaviour is the same in both apps. The difference is that here it is
+deliberate, each caption is reachable, and
+`test/features/counter/counter_notifier_test.dart` asserts the first load never passes through
+`CounterLoading` so it cannot drift.
 
 ### Why no `Mutation` here
 

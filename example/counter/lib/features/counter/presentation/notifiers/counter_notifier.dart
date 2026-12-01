@@ -24,8 +24,11 @@ part 'counter_notifier.g.dart';
 class CounterNotifier extends _$CounterNotifier {
   @override
   CounterState build() {
-    // Deferred to a microtask: build() has to return before the notifier is
-    // allowed to assign `state`.
+    // Deferred to a microtask so the assignment lands after build() returns.
+    // Assigning `state` synchronously here does not throw — it is simply
+    // discarded, because build()'s return value overwrites it. The original
+    // app does exactly that, which is why its `loading` state was never
+    // observable on the first load.
     unawaited(Future.microtask(_load));
     return const CounterState.initial();
   }
