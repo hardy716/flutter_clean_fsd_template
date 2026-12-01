@@ -18,6 +18,7 @@ with no code-generation step.
 | Source | 29 files under `lib/` — 22 hand-written, 7 committed `*.g.dart` |
 | Tests | 16 passing across 6 files, including 6 architecture assertions |
 | Reference slice | one order screen: `shipping` + `payment` features, submission in the page |
+| Example app | [`example/counter/`](example/counter/README.md) — a canonical-FSD app rebuilt on these layers, same UI |
 
 > **This file is the whole standard** — rules, rationale, traps, and reproducible verification
 > commands. There is no separate `ARCHITECTURE.md`; everything lives here so that a reader who
@@ -162,6 +163,10 @@ The toolchain is pinned exactly, and those pins are not preference — read
 | `flutter analyze` | always | `riverpod_lint` runs here as an **analyzer plugin**, not as a dependency |
 | `flutter test` | always | includes the 6 architecture assertions — no separate CI wiring needed |
 | `dart run build_runner build && git diff --exit-code` | after editing any `@riverpod` file, before committing | the **only** thing in the toolchain that catches stale committed `*.g.dart` ([§11](#11-codegen-and-the-staleness-guard)) |
+
+`example/counter/` is a separate package. One `flutter analyze` from the root covers both, but
+`flutter test` does not reach it — run `cd example/counter && flutter test` for its 27, or neither
+suite guards the other.
 
 Two notes that cost real time to learn:
 

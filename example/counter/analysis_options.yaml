@@ -1,0 +1,25 @@
+include: package:flutter_lints/flutter.yaml
+
+plugins:
+  # Exact pin, for the reason in ../../README.md §10, trap 3: the plugin host
+  # resolves this in its own private pubspec, so a caret here can jump versions
+  # with no change to any file in this project.
+  # No upper-bound RANGE: a constraint containing a space breaks the plugin host.
+  riverpod_lint: 3.2.0
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    invalid_use_of_internal_member: error
+    invalid_use_of_protected_member: error
+
+linter:
+  rules:
+    - always_declare_return_types
+    - prefer_final_locals
+    - unawaited_futures

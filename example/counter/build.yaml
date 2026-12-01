@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      riverpod_generator:
+        options:
+          provider_name_suffix: "Provider"
+          # Same setting as the template root, for the same reason: the default
+          # 'Notifier$' strips the class suffix, so `CounterNotifier` would
+          # generate `counterProvider` rather than `counterNotifierProvider`.
+          # Disabled so provider names match their class names exactly.
+          provider_name_strip_pattern: ""
