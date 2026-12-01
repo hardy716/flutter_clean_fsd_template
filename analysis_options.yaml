@@ -9,6 +9,9 @@ plugins:
 analyzer:
   exclude:
     - "**/*.g.dart"
+    - build/**
+    - android/**
+    - ios/**
   errors:
     invalid_use_of_internal_member: error
     invalid_use_of_protected_member: error

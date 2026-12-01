@@ -19,26 +19,32 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
     sdk: flutter
   # Exact pins (R1): riverpod_annotation pins riverpod with no caret, so a
   # floating range here would let `pub upgrade` move the core out from under
-  # the generator. Resolved once over the network (Task 1 Step 5), then
-  # pinned exactly from pubspec.lock (Step 5b) rather than hand-picked.
-  hooks_riverpod: 3.3.1
-  riverpod_annotation: 4.0.2
-  flutter_hooks: 0.21.3+1
-  go_router: 17.5.0
+  # the generator. Resolved once over the network with
+  # `flutter pub upgrade --major-versions`, then pinned exactly from the
+  # resulting pubspec.lock rather than hand-picked.
+  hooks_riverpod: 3.5.0
+  riverpod_annotation: 4.0.8
+  flutter_hooks: 0.21.4
+  go_router: 18.1.5
+  # Caret, deliberately — unlike the pins above. material_ui ships in lockstep
+  # with the Flutter SDK (`flutter create` itself generates `^1.1.0`), so an
+  # exact pin here would collide the next time the SDK moves. The exact pins
+  # are for the riverpod codegen graph, whose members constrain each other.
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  riverpod_generator: 4.0.3
-  build_runner: 2.15.1
-  flutter_lints: ^6.0.0
+  riverpod_generator: 4.0.10
+  build_runner: 2.17.1
+  flutter_lints: 6.0.0
   path: 1.9.1                # used by the boundary test in Task 9
 
 # For information on the generic Dart part of this file, see the

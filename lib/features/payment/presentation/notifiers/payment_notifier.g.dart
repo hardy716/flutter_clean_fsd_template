@@ -39,7 +39,7 @@ abstract class _$PaymentNotifier extends $AsyncNotifier<PaymentMethod?> {
   FutureOr<PaymentMethod?> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<PaymentMethod?>, PaymentMethod?>;
     final element =
         ref.element
@@ -49,7 +49,7 @@ abstract class _$PaymentNotifier extends $AsyncNotifier<PaymentMethod?> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 

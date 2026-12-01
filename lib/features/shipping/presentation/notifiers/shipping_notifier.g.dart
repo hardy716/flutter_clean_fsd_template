@@ -39,7 +39,7 @@ abstract class _$ShippingNotifier extends $AsyncNotifier<ShippingAddress?> {
   FutureOr<ShippingAddress?> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<AsyncValue<ShippingAddress?>, ShippingAddress?>;
     final element =
@@ -50,7 +50,7 @@ abstract class _$ShippingNotifier extends $AsyncNotifier<ShippingAddress?> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 

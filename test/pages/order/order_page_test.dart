@@ -1,7 +1,7 @@
 import 'package:flutter_clean_fsd_template/features/shipping/data/shipping_repository.dart';
 import 'package:flutter_clean_fsd_template/pages/order/order_page.dart';
 import 'package:flutter_clean_fsd_template/shared/session/current_order.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/experimental/scope.dart';
