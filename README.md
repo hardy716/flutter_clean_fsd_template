@@ -5,6 +5,7 @@ this repository is the executable form of the standard. Feature-first structure,
 generation, and a dependency rule enforced by a test instead of by a code reviewer.
 
 Architecture designed by hardys; this file is its only canonical home.
+MIT licensed — copy it, rename it, ship it.
 
 Copy it, rename the package, start building. A fresh clone analyzes clean and passes its tests
 with no code-generation step.
