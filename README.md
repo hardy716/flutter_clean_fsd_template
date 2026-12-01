@@ -11,9 +11,10 @@ with no code-generation step.
 
 | | |
 |---|---|
-| Flutter / Dart | 3.41.8 stable / 3.11.5 |
-| State + DI | Riverpod 3.2.1, `@riverpod` code generation |
-| Routing | `go_router` 17.5.0, name-based |
+| Flutter / Dart | 3.50.1 stable / 3.14.0 |
+| State + DI | Riverpod 3.5.0, `@riverpod` code generation |
+| Routing | `go_router` 18.1.5, name-based |
+| Material | `material_ui` 1.12.0 — `package:flutter/material.dart` is deprecated after Flutter 3.47 |
 | Source | 29 files under `lib/` — 22 hand-written, 7 committed `*.g.dart` |
 | Tests | 16 passing across 6 files, including 6 architecture assertions |
 | Reference slice | one order screen: `shipping` + `payment` features, submission in the page |
@@ -168,7 +169,7 @@ Two notes that cost real time to learn:
   They are `analysis_server_plugin` diagnostics, not core-analyzer lints, and the ignore-comment
   machinery does not reach them in CLI mode. A false positive has to be fixed structurally
   ([§8](#8-route-parameters-as-scoped-providers)).
-- `--delete-conflicting-outputs` is a no-op warning on `build_runner` 2.15.1
+- `--delete-conflicting-outputs` is a no-op warning on `build_runner` 2.17.1
   (`"These options have been removed and were ignored"`). Harmless, useless.
 
 ---
@@ -370,12 +371,13 @@ and `_OrderBody` is itself a `StatelessWidget`.
 > The original example exported `shippingNotifierProvider` with `show`, believing that made it
 > read-only. It does not.
 
-**Enforcement is the test, not `riverpod_lint`.** `riverpod_lint` 3.1.4 ships 15 rules —
+**Enforcement is the test, not `riverpod_lint`.** `riverpod_lint` 3.2.0 ships 16 rules —
 `async_value_nullable_pattern`, `avoid_build_context_in_providers`,
 `avoid_public_notifier_properties`, `avoid_ref_inside_state_dispose`, `functional_ref`,
 `missing_provider_scope`, `notifier_build`, `notifier_extends`,
-`only_use_keep_alive_inside_keep_alive`, `protected_notifier_properties`, `provider_dependencies`,
-`provider_parameters`, `riverpod_syntax_error`, `scoped_providers_should_specify_dependencies`,
+`only_use_keep_alive_inside_keep_alive`, `prefer_keep_alive_annotation`,
+`protected_notifier_properties`, `provider_dependencies`, `provider_parameters`,
+`riverpod_syntax_error`, `scoped_providers_should_specify_dependencies`,
 `unsupported_provider_value` — and **none of them enforces import boundaries**. That is what
 [§9](#9-enforcement-the-architecture-test) is for.
 
@@ -788,41 +790,57 @@ Re-run these after editing the test itself.
 
 | Package | Version | |
 |---|---|---|
-| Flutter | 3.41.8 stable | |
-| Dart | 3.11.5 | the real ceiling on everything below |
-| `riverpod` | 3.2.1 | pinned **by** `riverpod_annotation`, not by us |
-| `riverpod_annotation` | 4.0.2 | |
-| `riverpod_generator` | 4.0.3 | |
-| `hooks_riverpod` | 3.3.1 | |
-| `flutter_hooks` | 0.21.3+1 | |
-| `go_router` | 17.5.0 | |
-| `build_runner` | 2.15.1 | |
-| `riverpod_lint` | 3.1.4 | **analyzer plugin, not a dependency** |
+| Flutter | 3.50.1 stable | |
+| Dart | 3.14.0 | |
+| `riverpod` | 3.5.0 | pinned **by** `riverpod_annotation`, not by us |
+| `riverpod_annotation` | 4.0.8 | |
+| `riverpod_generator` | 4.0.10 | |
+| `hooks_riverpod` | 3.5.0 | |
+| `flutter_hooks` | 0.21.4 | |
+| `go_router` | 18.1.5 | |
+| `build_runner` | 2.17.1 | |
+| `material_ui` | `^1.12.0` | the one caret — see trap 4 |
+| `riverpod_lint` | 3.2.0 | **analyzer plugin, not a dependency** |
 
 These are the versions `pub` actually resolved from intent-shaped ranges in `pubspec.yaml`, then
 pinned exactly from `pubspec.lock`. They were not hand-picked — hand-solving a Riverpod +
 `analyzer` + `build_runner` graph does not work.
 
+Every one of them is, as of this writing, the latest published version. That is not a goal in
+itself. It is what the floors in trap 2 forced.
+
 ### Trap 1 — `riverpod_annotation` pins `riverpod` with no caret
 
-Its own pubspec says `riverpod: 3.2.1`, exactly. **Adopting codegen locks the core version to
+Its own pubspec says `riverpod: 3.5.0`, exactly. **Adopting codegen locks the core version to
 whatever `riverpod_annotation` pins.** A Riverpod upgrade is therefore a deliberate task — bump
 `riverpod_annotation`, re-resolve, re-pin — never a side effect of `pub upgrade`.
 
-### Trap 2 — the ceiling is the SDK, not preference
+This is the package's standing policy, not a one-release accident: `riverpod_annotation` 4.0.2
+pinned `riverpod: 3.2.1` exactly the same way.
+
+### Trap 2 — the floors move under you, and the floor is what moves the SDK
+
+An earlier version of this section read the constraint as a **ceiling**: the installed Dart version
+capping what the stack may adopt. That is true at any single instant, and it is the wrong thing to
+plan around. What actually happens over time is that the packages raise their **floors**:
 
 ```
-  installed Dart 3.11.5  ═══════════════════════════════════════════ CEILING
-                                                                         │
-  riverpod             3.2.1  ◀ here        3.4.x   needs Dart ^3.12.0   ✗
-  riverpod_annotation  4.0.2  ◀ here        4.0.5+  needs Dart ^3.12.0   ✗
-  riverpod_generator   4.0.3  ◀ here        4.0.6+  needs Dart ^3.12.0   ✗
-  hooks_riverpod       3.3.1  ◀ here        3.4.x   needs Dart ^3.12.0   ✗
-  riverpod_lint        3.1.4  ◀ here        3.1.6+  needs Dart >=3.12.0  ✗
-  go_router           17.5.0  ◀ here       18.x     needs Flutter >=3.44 ✗
+  riverpod             3.5.0   Dart ^3.12.0
+  riverpod_annotation  4.0.8   Dart ^3.12.0
+  riverpod_generator   4.0.10  Dart ^3.12.0
+  hooks_riverpod       3.5.0   Dart ^3.12.0    Flutter >=3.0.0
+  riverpod_lint        3.2.0   Dart >=3.13.0   ← highest Dart floor in the set
+  go_router           18.1.5   Dart ^3.12.0    Flutter >=3.44.0
+  flutter_hooks        0.21.4                  Flutter >=3.47.0  ← highest Flutter floor
 ```
 
-Moving this stack up means **moving the Flutter SDK first**, not editing `pubspec.yaml` first.
+Those floors are why this project left Flutter 3.41.8. It did not choose to: **on 3.50.1 the old
+pins have no solution at all.** `riverpod_generator` 4.0.3 requires `analyzer ^9.0.0`, while the
+3.50.1 `flutter_test` forces `test_api` 0.7.14 and `matcher` 0.12.20. `pub` fails outright — there
+is no degraded mode to sit in and no subset of the old pins that still resolves.
+
+So the order is fixed: **move the Flutter SDK, then re-resolve, then re-pin from the new lock.**
+Never hand-edit version numbers in `pubspec.yaml` to chase a solver error.
 
 ### Trap 3 — `riverpod_lint` resolves in a different universe
 
@@ -832,33 +850,53 @@ It is declared in `analysis_options.yaml`'s top-level `plugins:` key, built on
 ```
   pubspec.yaml                         analysis_options.yaml
     dependencies:                        plugins:
-      riverpod            3.2.1            riverpod_lint: 3.1.4
-      riverpod_annotation 4.0.2                 │
-      build_runner        2.15.1                │  resolved SEPARATELY, by the
+      riverpod            3.5.0            riverpod_lint: 3.2.0
+      riverpod_annotation 4.0.8                 │
+      build_runner        2.17.1                │  resolved SEPARATELY, by the
          │                                      │  analyzer plugin host, in
          │  resolved by `flutter pub get`       ▼  ~/.dartServer/.plugin_manager/
          ▼                                 its own private pubspec + lock
-    pubspec.lock                              analyzer  12.1.0
-      analyzer  9.0.0                         riverpod  3.3.2   ← NOT 3.2.1
-      riverpod  3.2.1                         riverpod_lint 3.1.4
-      (analyzer is transitive, via build_runner)
-
-  Right now, today, the two sides run different `analyzer` versions (9.0.0 vs 12.1.0)
-  AND different `riverpod` versions (3.2.1 vs 3.3.2). They are unrelated and never
-  have to agree. Confirmed by reading that private lock file directly.
+    pubspec.lock                              analyzer         14.7.0
+      analyzer  14.7.0                        analyzer_plugin   0.14.20
+      riverpod  3.5.0                         riverpod          3.5.0
+      (analyzer is transitive,                riverpod_lint     3.2.0
+       via build_runner)
 ```
+
+Today the two sides agree — `analyzer` 14.7.0 and `riverpod` 3.5.0 on both. **That agreement is a
+coincidence, not a guarantee**, and it has not always held: under the previous pins the same two
+columns read `analyzer` 9.0.0 against 12.1.0 and `riverpod` 3.2.1 against 3.3.2, read directly out
+of that private lock file. The two resolutions are unrelated and never have to match.
 
 Two consequences:
 
-- **Pin `riverpod_lint` to an exact version**, not a caret. A floating `^3.1.3` is capped at 3.1.4
-  *only* because of the current Dart SDK. The day the team moves to Dart 3.12+, the identical
-  config silently resolves to a newer `riverpod_lint` — pulling a newer `riverpod` on the plugin
-  side too — which can add or change lints and break CI **with no change to any file in the repo**.
+- **Pin `riverpod_lint` to an exact version**, not a caret. This migration demonstrated the hazard
+  rather than predicting it: under Dart 3.11.5 a floating `^3.1.3` was capped at 3.1.4, and on
+  Dart 3.14.0 the *identical* constraint resolves to 3.2.0 — a two-minor jump, pulling a newer
+  `riverpod` onto the plugin side with it, with no change to any file in the repo. The exact pin is
+  what makes that jump a decision instead of a surprise. (3.1.4 → 3.2.0 here was such a decision.)
 - **Never write a two-bound range** such as `">=3.1.3 <3.1.6"` in the `plugins:` block. The plugin
   host re-serializes whatever is written there into its synthetic `pubspec.yaml` **unquoted**, and
   a constraint containing a space breaks that file's YAML parse
   (`Error on line 9, column 19: Expected comment or line break`). A bare caret or bare exact
   version has no space and round-trips safely. This is an upstream defect in the plugin host.
+
+### Trap 4 — Material moved out of the SDK, and its replacement must float
+
+Flutter 3.47 deprecated `package:flutter/material.dart` in favour of
+`package:material_ui/material_ui.dart`. On 3.50.1 every Material import raises a
+`deprecated_member_use` info — seven of them here — and that is enough to make `flutter analyze`
+exit non-zero, which would break the promise in §1 that a fresh clone analyzes clean. `flutter
+create` on 3.50.1 already emits the new import and declares the dependency, so this project
+follows it rather than suppressing the diagnostic.
+
+`material_ui` is the **one** dependency here that keeps a caret. It ships in lockstep with the
+Flutter SDK — `flutter create` itself writes `^1.1.0` — so an exact pin would collide the next time
+the SDK moves. The exact pins exist for the codegen graph, whose members constrain each other;
+a UI package that tracks the SDK is a different problem and takes a different answer.
+
+`package:flutter/foundation.dart` is **not** deprecated; `lib/app/observers/logging_observer.dart`
+still imports it directly.
 
 ---
 

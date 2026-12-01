@@ -4,7 +4,7 @@ plugins:
   # Exact pin, for the reason in README.md §10, trap 3: a floating ^3.1.3 is capped at 3.1.4
   # only by our current Dart 3.11.5, and would silently jump to 3.1.9 on a Dart 3.12+ upgrade.
   # No upper-bound RANGE: a constraint containing a space breaks the plugin host.
-  riverpod_lint: 3.1.4
+  riverpod_lint: 3.2.0
 
 analyzer:
   exclude:
