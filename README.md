@@ -773,6 +773,10 @@ failures, they are the proof that the restored permission actually works: 2a sho
 unidirectional edge is legal, 2d shows the permission survives a chain, not just a single edge.
 Running 2a and reading `+6: All tests passed!` is the test behaving correctly, not a regression.
 
+Re-verified at `516469a` on Flutter 3.50.1, in a throwaway `git worktree`: all eleven invocations
+behaved exactly as described above — nine bit with the quoted message and only that assertion,
+2a and 2d passed.
+
 **Rule 2a is the one that matters most**: a test that still enforced the old blanket
 feature→feature ban would fail 2b identically and look correct; only 2a — passing — proves the
 permission in the rule as hardys wrote it was actually restored. **2c and 2e close the gap a
@@ -936,8 +940,9 @@ a different, unstated policy, not this one.)
 
 Run that before committing any change to an annotated file. Non-empty diff ⇒ the committed output
 was stale; stage the regenerated files. Clean diff ⇒ the committed generated code is current and
-reproducible. (Verified at `0362dcf`: `rm -rf .dart_tool/build && dart run build_runner build` →
-14 outputs written, `git diff --exit-code` → no diff.)
+reproducible. (Verified at `516469a` on Flutter 3.50.1: `rm -rf .dart_tool/build &&
+dart run build_runner build` → 14 outputs written, `git diff --exit-code` → no diff. It held the
+same way at `0362dcf` on Flutter 3.41.8.)
 
 ---
 
