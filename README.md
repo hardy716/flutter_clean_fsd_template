@@ -10,6 +10,13 @@ MIT licensed — copy it, rename it, ship it.
 Copy it, rename the package, start building. A fresh clone analyzes clean and passes its tests
 with no code-generation step.
 
+> **Arriving from Feature-Sliced Design?** Clean FSD is a derivative, not canonical FSD — it folds
+> six layers into four and replaces segments, for the reasons in §1. If you want the canonical
+> structure, the template for it is
+> **[hardy716/fsd_flutter_template](https://github.com/hardy716/fsd_flutter_template)**, and
+> [`example/counter/`](example/counter/README.md) here is a canonical-FSD app rebuilt on these
+> layers so the two can be read side by side.
+
 | | |
 |---|---|
 | Flutter / Dart | 3.50.1 stable / 3.14.0 |
@@ -57,6 +64,21 @@ cohesion but buys it with deep layer nesting. **Clean FSD** keeps FSD's vertical
 FSD's layer depth, and keeps Clean Architecture's dependency direction — but machine-checked by a
 test instead of held by a reviewer. The depth it saves goes to two things instead: a **stateless
 assembly layer** and a **dependency rule a machine checks**.
+
+What that costs against canonical FSD, stated plainly:
+
+| | Canonical FSD | Clean FSD |
+|---|---|---|
+| Layers | `app` `pages` `widgets` `features` `entities` `shared` | `app` `pages` `features` `shared` |
+| Slice internals | `ui` `model` `api` `lib` segments | `data` `domain` `presentation` |
+| Dependency rule | a convention, held by review | a test that fails the build ([§9](#9-enforcement-the-architecture-test)) |
+| Batteries | none, by design | Riverpod codegen, `go_router`, the architecture test |
+
+`entities/` and `widgets/` are the two layers that go. An entity layer is read-only by definition,
+which forces a feature's reads and writes into different slices; dropping it lets one slice own its
+whole lifecycle. A `widgets/` layer holds cross-feature UI that depends on no feature — which is
+what `shared/ui/` already is. [`example/counter/`](example/counter/README.md) shows both collapses
+happening to a real app.
 
 ```
                     ┌───────────────────────────────────────────────┐
