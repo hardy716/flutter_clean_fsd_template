@@ -47,4 +47,4 @@ class ShippingRepository {
 
 @riverpod
 ShippingRepository shippingRepository(Ref ref) =>
-    ShippingRepository(const ShippingRemoteDataSource(ApiClient()));
+    ShippingRepository(ShippingRemoteDataSource(ref.watch(apiClientProvider)));

@@ -8,5 +8,8 @@ library;
 
 export 'domain/entities/shipping_address.dart';
 export 'presentation/notifiers/shipping_notifier.dart'
-    show isShippingValidProvider, saveShippingAddressMutation;
+    show
+        shippingAddressProvider,
+        isShippingValidProvider,
+        saveShippingAddressMutation;
 export 'presentation/widgets/shipping_address_section.dart';

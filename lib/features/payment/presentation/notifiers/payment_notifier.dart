@@ -13,9 +13,15 @@ class PaymentNotifier extends _$PaymentNotifier {
   }
 }
 
-/// Same `hasValue` reasoning as `isShippingValidProvider`.
+/// The selected method, or null when there is nothing usable yet.
+/// Same `hasValue` reasoning as `shippingAddressProvider`.
 @riverpod
-bool isPaymentMethodValid(Ref ref) {
+PaymentMethod? paymentMethod(Ref ref) {
   final state = ref.watch(paymentNotifierProvider);
-  return state.hasValue && state.value != null;
+  return state.hasValue ? state.value : null;
 }
+
+/// Whether the order may proceed on payment grounds.
+@riverpod
+bool isPaymentMethodValid(Ref ref) =>
+    ref.watch(paymentMethodProvider) != null;

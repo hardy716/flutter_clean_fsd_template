@@ -55,4 +55,4 @@ final class ShippingRepositoryProvider
 }
 
 String _$shippingRepositoryHash() =>
-    r'82578c32ee338300325a5fe8a71002862d3e3866';
+    r'9885ed3e364e053085e051a778e648a785522cab';

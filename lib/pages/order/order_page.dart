@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/experimental/scope.dart';
 
+import '../../features/order/order.dart';
 import '../../features/payment/payment.dart';
 import '../../features/shipping/shipping.dart';
 import '../../shared/session/current_order.dart';
-import 'widgets/order_submission.dart';
 import 'widgets/order_submit_button.dart';
 
 /// Route-level assembly for the order screen.
@@ -33,7 +33,7 @@ class OrderPage extends StatelessWidget {
 
 /// `@Dependencies` tells the linter this subtree reads a scoped provider, so
 /// using it outside a matching `ProviderScope` is a warning
-/// (riverpod_annotation-4.0.2/lib/experimental/scope.dart:36-54).
+/// (riverpod_annotation 4.0.8 `lib/experimental/scope.dart`).
 ///
 /// Lists `submitOrderAction` too: `OrderSubmitButton`, built below, reads
 /// `submitOrderActionProvider` (itself scoped on `currentOrderId`), and

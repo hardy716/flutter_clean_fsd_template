@@ -14,7 +14,7 @@ class PaymentFailure implements Exception {
 }
 
 class PaymentRepository {
-  const PaymentRepository(this._client);
+  PaymentRepository(this._client);
 
   final ApiClient _client;
 
@@ -34,4 +34,4 @@ class PaymentRepository {
 
 @riverpod
 PaymentRepository paymentRepository(Ref ref) =>
-    PaymentRepository(const ApiClient());
+    PaymentRepository(ref.watch(apiClientProvider));

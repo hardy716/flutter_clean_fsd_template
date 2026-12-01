@@ -53,17 +53,66 @@ abstract class _$PaymentNotifier extends $AsyncNotifier<PaymentMethod?> {
   }
 }
 
-/// Same `hasValue` reasoning as `isShippingValidProvider`.
+/// The selected method, or null when there is nothing usable yet.
+/// Same `hasValue` reasoning as `shippingAddressProvider`.
+
+@ProviderFor(paymentMethod)
+final paymentMethodProvider = PaymentMethodProvider._();
+
+/// The selected method, or null when there is nothing usable yet.
+/// Same `hasValue` reasoning as `shippingAddressProvider`.
+
+final class PaymentMethodProvider
+    extends $FunctionalProvider<PaymentMethod?, PaymentMethod?, PaymentMethod?>
+    with $Provider<PaymentMethod?> {
+  /// The selected method, or null when there is nothing usable yet.
+  /// Same `hasValue` reasoning as `shippingAddressProvider`.
+  PaymentMethodProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'paymentMethodProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$paymentMethodHash();
+
+  @$internal
+  @override
+  $ProviderElement<PaymentMethod?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PaymentMethod? create(Ref ref) {
+    return paymentMethod(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PaymentMethod? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PaymentMethod?>(value),
+    );
+  }
+}
+
+String _$paymentMethodHash() => r'f500250a11364e5a4a6502ac8ff6677d7f1248bb';
+
+/// Whether the order may proceed on payment grounds.
 
 @ProviderFor(isPaymentMethodValid)
 final isPaymentMethodValidProvider = IsPaymentMethodValidProvider._();
 
-/// Same `hasValue` reasoning as `isShippingValidProvider`.
+/// Whether the order may proceed on payment grounds.
 
 final class IsPaymentMethodValidProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// Same `hasValue` reasoning as `isShippingValidProvider`.
+  /// Whether the order may proceed on payment grounds.
   IsPaymentMethodValidProvider._()
     : super(
         from: null,
@@ -98,4 +147,4 @@ final class IsPaymentMethodValidProvider
 }
 
 String _$isPaymentMethodValidHash() =>
-    r'12b1976e418f03572876ec6635e73d0a1c490515';
+    r'b1f9629683b47f9a8ce255873a158b693fb6a8ed';

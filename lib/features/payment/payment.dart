@@ -4,5 +4,5 @@ library;
 
 export 'domain/entities/payment_method.dart';
 export 'presentation/notifiers/payment_notifier.dart'
-    show isPaymentMethodValidProvider;
+    show paymentMethodProvider, isPaymentMethodValidProvider;
 export 'presentation/widgets/payment_method_section.dart';

@@ -3,7 +3,7 @@ import '../domain/entities/shipping_address.dart';
 
 /// Talks to the transport. The only layer allowed to see [ApiException].
 class ShippingRemoteDataSource {
-  const ShippingRemoteDataSource(this._client);
+  ShippingRemoteDataSource(this._client);
 
   final ApiClient _client;
 

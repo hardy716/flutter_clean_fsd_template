@@ -1,18 +1,10 @@
-import 'package:flutter_clean_fsd_template/features/shipping/data/shipping_repository.dart';
 import 'package:flutter_clean_fsd_template/pages/order/order_page.dart';
+import 'package:flutter_clean_fsd_template/shared/network/api_client.dart';
 import 'package:flutter_clean_fsd_template/shared/session/current_order.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/experimental/scope.dart';
-
-class _NoAddressRepository implements ShippingRepository {
-  @override
-  Future<Null> defaultAddress() async => null;
-
-  @override
-  Future<void> save(Object address) async {}
-}
 
 @Dependencies([currentOrderId])
 void main() {
@@ -21,9 +13,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          shippingRepositoryProvider.overrideWithValue(_NoAddressRepository()),
-        ],
+        // Zero latency, or the fake client's `Future.delayed` outlives the
+        // widget tree and the test fails on a pending timer instead of on its
+        // own assertion. This is the reason `ApiClient` takes a latency at all.
+        overrides: [apiClientProvider.overrideWithValue(ApiClient(Duration.zero))],
         child: const MaterialApp(home: OrderPage(orderId: 'order-42')),
       ),
     );

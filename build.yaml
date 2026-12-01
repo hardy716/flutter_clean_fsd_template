@@ -1,5 +1,13 @@
 targets:
   $default:
+    # Restrict the root build to the root package. `example/counter/` is a
+    # separate Flutter package that lives inside this directory, and without
+    # this the root `build_runner` claims its sources and DELETES its committed
+    # generated files — which then fail to analyze as "hasn't been generated".
+    sources:
+      - lib/**
+      - test/**
+      - $package$
     builders:
       riverpod_generator:
         options:

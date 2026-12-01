@@ -54,35 +54,98 @@ abstract class _$ShippingNotifier extends $AsyncNotifier<ShippingAddress?> {
   }
 }
 
-/// Read-only projection for other layers.
+/// The saved address, or null when there is nothing usable yet.
+///
+/// This is the read-only value other layers get. The notifier itself stays
+/// private, so nobody outside the feature can write through it.
 ///
 /// `hasValue` — not `value != null` — is the "loaded" test, because the value
 /// type is nullable: `AsyncValue.value` returns null both for loaded-null and
 /// for not-loaded, while `hasValue` reflects whether a data record exists at
-/// all (riverpod-3.2.1/lib/src/core/async_value.dart:117 vs :551). An error
-/// state has no data record, so this is false on error too.
+/// all (riverpod 3.5.0 `lib/src/core/async_value.dart:117`, against the `value`
+/// getter documented at `:551`). An error state has no data record, so this is
+/// null on error too.
 
-@ProviderFor(isShippingValid)
-final isShippingValidProvider = IsShippingValidProvider._();
+@ProviderFor(shippingAddress)
+final shippingAddressProvider = ShippingAddressProvider._();
 
-/// Read-only projection for other layers.
+/// The saved address, or null when there is nothing usable yet.
+///
+/// This is the read-only value other layers get. The notifier itself stays
+/// private, so nobody outside the feature can write through it.
 ///
 /// `hasValue` — not `value != null` — is the "loaded" test, because the value
 /// type is nullable: `AsyncValue.value` returns null both for loaded-null and
 /// for not-loaded, while `hasValue` reflects whether a data record exists at
-/// all (riverpod-3.2.1/lib/src/core/async_value.dart:117 vs :551). An error
-/// state has no data record, so this is false on error too.
+/// all (riverpod 3.5.0 `lib/src/core/async_value.dart:117`, against the `value`
+/// getter documented at `:551`). An error state has no data record, so this is
+/// null on error too.
 
-final class IsShippingValidProvider
-    extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// Read-only projection for other layers.
+final class ShippingAddressProvider
+    extends
+        $FunctionalProvider<
+          ShippingAddress?,
+          ShippingAddress?,
+          ShippingAddress?
+        >
+    with $Provider<ShippingAddress?> {
+  /// The saved address, or null when there is nothing usable yet.
+  ///
+  /// This is the read-only value other layers get. The notifier itself stays
+  /// private, so nobody outside the feature can write through it.
   ///
   /// `hasValue` — not `value != null` — is the "loaded" test, because the value
   /// type is nullable: `AsyncValue.value` returns null both for loaded-null and
   /// for not-loaded, while `hasValue` reflects whether a data record exists at
-  /// all (riverpod-3.2.1/lib/src/core/async_value.dart:117 vs :551). An error
-  /// state has no data record, so this is false on error too.
+  /// all (riverpod 3.5.0 `lib/src/core/async_value.dart:117`, against the `value`
+  /// getter documented at `:551`). An error state has no data record, so this is
+  /// null on error too.
+  ShippingAddressProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'shippingAddressProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$shippingAddressHash();
+
+  @$internal
+  @override
+  $ProviderElement<ShippingAddress?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ShippingAddress? create(Ref ref) {
+    return shippingAddress(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ShippingAddress? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ShippingAddress?>(value),
+    );
+  }
+}
+
+String _$shippingAddressHash() => r'6e28af585b156b4684913989da0fef18c96ff680';
+
+/// Whether the order may proceed on shipping grounds.
+
+@ProviderFor(isShippingValid)
+final isShippingValidProvider = IsShippingValidProvider._();
+
+/// Whether the order may proceed on shipping grounds.
+
+final class IsShippingValidProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the order may proceed on shipping grounds.
   IsShippingValidProvider._()
     : super(
         from: null,
@@ -116,4 +179,4 @@ final class IsShippingValidProvider
   }
 }
 
-String _$isShippingValidHash() => r'a86265e115b4d2513960fe3c54b199ed79a03b6d';
+String _$isShippingValidHash() => r'9ba3ca7ef996b25c04baa14aa665b7bd9322dbbc';

@@ -1,6 +1,8 @@
 import 'package:flutter_clean_fsd_template/features/shipping/data/shipping_repository.dart';
 import 'package:flutter_clean_fsd_template/features/shipping/presentation/notifiers/shipping_notifier.dart';
+import 'package:flutter_clean_fsd_template/features/shipping/data/shipping_remote_data_source.dart';
 import 'package:flutter_clean_fsd_template/features/shipping/shipping.dart';
+import 'package:flutter_clean_fsd_template/shared/network/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -58,6 +60,20 @@ void main() {
     // distinguishable from still-loading. hasValue is true here.
     expect(container.read(shippingNotifierProvider).hasValue, isTrue);
     expect(container.read(isShippingValidProvider), isFalse);
+  });
+
+  test('ApiException never escapes data/: the repository maps it', () async {
+    // The error-mapping boundary, driven through the real transport rather
+    // than a fake repository: an empty client 404s, and what comes back out
+    // of data/ must be the domain failure.
+    final repository = ShippingRepository(
+      ShippingRemoteDataSource(ApiClient.empty()),
+    );
+
+    await expectLater(
+      repository.defaultAddress(),
+      throwsA(isA<ShippingFailure>()),
+    );
   });
 
   test('isShippingValid is false on error', () async {

@@ -11,10 +11,9 @@ part 'shipping_notifier.g.dart';
 /// Setting `state = AsyncLoading()` would discard the address currently on
 /// screen and flicker. The public API that used to paper over that
 /// (`AsyncValue.copyWithPrevious`) is `@internal` as of riverpod 3.0
-/// (riverpod-3.2.1/CHANGELOG.md:85). Mutations exist for exactly this:
-/// "Preserve the state of providers while the operation is running. Allow the
-/// UI to react to the state of the operation."
-/// (riverpod-3.2.1/lib/src/core/mutations.dart:203)
+/// (riverpod 3.5.0 `CHANGELOG.md:201`). Mutations exist for exactly this:
+/// "Preserve the state of providers while the operation is running."
+/// (riverpod 3.5.0 `lib/src/core/mutations.dart:197`)
 final saveShippingAddressMutation = Mutation<void>(
   label: 'saveShippingAddress',
 );
@@ -37,15 +36,23 @@ class ShippingNotifier extends _$ShippingNotifier {
   }
 }
 
-/// Read-only projection for other layers.
+/// The saved address, or null when there is nothing usable yet.
+///
+/// This is the read-only value other layers get. The notifier itself stays
+/// private, so nobody outside the feature can write through it.
 ///
 /// `hasValue` — not `value != null` — is the "loaded" test, because the value
 /// type is nullable: `AsyncValue.value` returns null both for loaded-null and
 /// for not-loaded, while `hasValue` reflects whether a data record exists at
-/// all (riverpod-3.2.1/lib/src/core/async_value.dart:117 vs :551). An error
-/// state has no data record, so this is false on error too.
+/// all (riverpod 3.5.0 `lib/src/core/async_value.dart:117`, against the `value`
+/// getter documented at `:551`). An error state has no data record, so this is
+/// null on error too.
 @riverpod
-bool isShippingValid(Ref ref) {
+ShippingAddress? shippingAddress(Ref ref) {
   final state = ref.watch(shippingNotifierProvider);
-  return state.hasValue && state.value != null;
+  return state.hasValue ? state.value : null;
 }
+
+/// Whether the order may proceed on shipping grounds.
+@riverpod
+bool isShippingValid(Ref ref) => ref.watch(shippingAddressProvider) != null;
