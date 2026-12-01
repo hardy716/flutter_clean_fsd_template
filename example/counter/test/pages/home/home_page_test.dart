@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 Widget _wrap() => const ProviderScope(child: MaterialApp(home: HomePage()));
 
 void main() {
-  testWidgets('renders the title, the welcome copy and the session control',
-      (tester) async {
+  testWidgets('renders the title, the welcome copy and the session control', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap());
 
     expect(find.text('FSD Counter App'), findsOneWidget);
@@ -30,8 +31,9 @@ void main() {
     expect(find.byIcon(Icons.arrow_back), findsNothing);
   });
 
-  testWidgets('the architecture dialog describes the four Clean FSD layers',
-      (tester) async {
+  testWidgets('the architecture dialog describes the four Clean FSD layers', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap());
 
     await tester.tap(find.text('Clean FSD Architecture Information'));
@@ -51,8 +53,9 @@ void main() {
     expect(find.text('Clean FSD'), findsNothing);
   });
 
-  testWidgets('pressing start moves the button to its Starting... state',
-      (tester) async {
+  testWidgets('pressing start moves the button to its Starting... state', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap());
 
     await tester.tap(find.text('Start Counter'));

@@ -26,8 +26,7 @@ GoRouter appRouter(Ref ref) {
     initialLocation: AppRoutes.homePath,
     refreshListenable: refresh,
     redirect: (context, state) {
-      final started =
-          ref.read(counterStatusNotifierProvider) is CounterStarted;
+      final started = ref.read(counterStatusNotifierProvider) is CounterStarted;
       final goingToCounter = state.matchedLocation == AppRoutes.counterPath;
 
       if (!started && goingToCounter) return AppRoutes.homePath;

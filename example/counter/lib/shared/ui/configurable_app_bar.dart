@@ -50,7 +50,8 @@ class ConfigurableAppBar extends StatelessWidget
     return AppBar(
       title: Text(config.title),
       backgroundColor:
-          config.backgroundColor ?? Theme.of(context).colorScheme.inversePrimary,
+          config.backgroundColor ??
+          Theme.of(context).colorScheme.inversePrimary,
       leading: config.showLeading
           ? IconButton(
               icon: const Icon(Icons.arrow_back),

@@ -53,10 +53,7 @@ class ShippingAddressSection extends ConsumerWidget {
           ),
         },
       ),
-      _ => const ListTile(
-        title: Text('Shipping'),
-        subtitle: Text('Loading…'),
-      ),
+      _ => const ListTile(title: Text('Shipping'), subtitle: Text('Loading…')),
     };
   }
 

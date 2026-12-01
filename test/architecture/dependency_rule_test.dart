@@ -31,7 +31,10 @@ class _Directive {
 /// that matters here. The accepted limitation is documented in
 /// `docs/decisions/004-architecture-test-scope.md`.
 String _stripComments(String source) {
-  final withoutBlocks = source.replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '');
+  final withoutBlocks = source.replaceAll(
+    RegExp(r'/\*.*?\*/', dotAll: true),
+    '',
+  );
   return withoutBlocks
       .split('\n')
       .map((line) => line.replaceFirst(RegExp(r'//.*$'), ''))
@@ -126,9 +129,8 @@ void main() {
   final libDir = p.join(Directory.current.path, 'lib');
 
   /// Every local target of [file], flattened across conditional URIs.
-  Iterable<String> localTargets(File file) => _directivesOf(file, libDir)
-      .expand((d) => d.uris)
-      .whereType<String>();
+  Iterable<String> localTargets(File file) =>
+      _directivesOf(file, libDir).expand((d) => d.uris).whereType<String>();
 
   test('lib/ is non-empty (guards against a silently vacuous suite)', () {
     expect(libFiles, isNotEmpty);

@@ -16,7 +16,9 @@ void main() {
         // Zero latency, or the fake client's `Future.delayed` outlives the
         // widget tree and the test fails on a pending timer instead of on its
         // own assertion. This is the reason `ApiClient` takes a latency at all.
-        overrides: [apiClientProvider.overrideWithValue(ApiClient(Duration.zero))],
+        overrides: [
+          apiClientProvider.overrideWithValue(ApiClient(Duration.zero)),
+        ],
         child: const MaterialApp(home: OrderPage(orderId: 'order-42')),
       ),
     );

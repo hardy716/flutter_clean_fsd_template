@@ -232,8 +232,7 @@ void main() {
     expect(
       violations,
       isEmpty,
-      reason:
-          'Dio belongs to data/:\n${violations.join('\n')}',
+      reason: 'Dio belongs to data/:\n${violations.join('\n')}',
     );
   });
 }

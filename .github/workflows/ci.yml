@@ -1,0 +1,69 @@
+name: CI
+
+# An architecture test that only runs when someone remembers to run it is a
+# suggestion. This is what turns the rules in docs/architecture.md into
+# something a branch cannot merge past.
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned, for the reason in docs/decisions/001-toolchain-pins.md: the
+      # packages below raise their SDK floors, so the SDK is what moves first.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - name: Resolve (root)
+        run: flutter pub get
+
+      - name: Resolve (example/counter)
+        run: flutter pub get
+        working-directory: example/counter
+
+      # One analyze covers both packages: the example lives inside this
+      # directory and the analyzer walks into it. Verified by planting an error
+      # there and watching this step catch it.
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed .
+
+      # Includes the architecture assertions. No separate wiring: they are
+      # ordinary tests.
+      - name: Test (root)
+        run: flutter test
+
+      # `flutter test` does not reach a nested package, so the example needs
+      # its own invocation or its suite guards nothing.
+      - name: Test (example/counter)
+        run: flutter test
+        working-directory: example/counter
+
+      # Generated output is committed on purpose, which makes staleness
+      # possible. This is the only thing in the toolchain that catches it:
+      # analysis_options.yaml excludes **/*.g.dart by design, so a stale
+      # generated file is invisible to analyze and may still pass tests.
+      - name: Codegen is current (root)
+        run: |
+          dart run build_runner build
+          git diff --exit-code
+
+      - name: Codegen is current (example/counter)
+        run: |
+          dart run build_runner build
+          git diff --exit-code
+        working-directory: example/counter

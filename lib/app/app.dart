@@ -1,26 +1,34 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'router.dart';
 
-/// Holds the [GoRouter] instance for the app's lifetime.
+/// Holds the `GoRouter` for the app's lifetime and disposes it with the widget.
 ///
-/// `useMemoized` is the `HookWidget` equivalent of a `StatefulWidget`'s
-/// `late final` field — adopted here because the team's "never
-/// `StatefulWidget`" rule (`REPOS/buzz/AGENTS.md:568`) is absolute and
-/// `HookWidget` matches the house idiom (`HookConsumerWidget` 70 /
-/// `HookWidget` 49 / `StatefulWidget` 0 in `REPOS/buzz/mobile`). It holds no
-/// business state — only the router.
+/// A `HookWidget` rather than a `StatefulWidget` because `useMemoized` plus
+/// `useEffect` says "create this once, tear it down on unmount" in four lines,
+/// with the creation and the teardown next to each other instead of in two
+/// different methods.
+///
+/// A `StatefulWidget` would be equally correct. This standard does not forbid
+/// one and does not treat it as a smell — an earlier version of this comment
+/// justified the choice by citing a private team document, which is no
+/// justification at all to anyone reading this repository. What actually
+/// matters is the separation this widget demonstrates: it holds a router and
+/// no business state whatsoever. Mixing UI lifecycle with business state is
+/// the thing to avoid, not a particular base class.
 class App extends HookWidget {
   const App({super.key});
 
   @override
   Widget build(BuildContext context) {
     final router = useMemoized(buildRouter);
-    return MaterialApp.router(
-      title: 'Clean FSD',
-      routerConfig: router,
-    );
+
+    // A GoRouter owns listeners and a route-information provider. Creating one
+    // without disposing it leaks them on every hot restart and on any rebuild
+    // that remounts this widget.
+    useEffect(() => router.dispose, [router]);
+
+    return MaterialApp.router(title: 'Clean FSD', routerConfig: router);
   }
 }

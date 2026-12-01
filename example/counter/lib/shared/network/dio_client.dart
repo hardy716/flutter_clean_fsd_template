@@ -17,9 +17,7 @@ Dio dioClient(Ref ref) {
     ..options.baseUrl = 'https://jsonplaceholder.typicode.com'
     ..options.connectTimeout = const Duration(seconds: 5)
     ..options.receiveTimeout = const Duration(seconds: 3)
-    ..interceptors.add(
-      LogInterceptor(requestBody: true, responseBody: true),
-    );
+    ..interceptors.add(LogInterceptor(requestBody: true, responseBody: true));
 
   ref.onDispose(dio.close);
   return dio;

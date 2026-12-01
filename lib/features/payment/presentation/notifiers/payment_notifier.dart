@@ -23,5 +23,4 @@ PaymentMethod? paymentMethod(Ref ref) {
 
 /// Whether the order may proceed on payment grounds.
 @riverpod
-bool isPaymentMethodValid(Ref ref) =>
-    ref.watch(paymentMethodProvider) != null;
+bool isPaymentMethodValid(Ref ref) => ref.watch(paymentMethodProvider) != null;

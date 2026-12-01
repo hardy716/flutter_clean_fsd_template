@@ -39,15 +39,11 @@ class CounterNotifier extends _$CounterNotifier {
 
   /// First load. Stays on [CounterInitial] while it runs, so the screen reads
   /// "Initializing..." rather than the "Processing..." a mutation shows.
-  Future<void> _load() => _settle(
-    (repository) => repository.fetch(),
-    markLoading: false,
-  );
+  Future<void> _load() =>
+      _settle((repository) => repository.fetch(), markLoading: false);
 
-  Future<void> _apply(CounterAction action) => _settle(
-    (repository) => repository.apply(action),
-    markLoading: true,
-  );
+  Future<void> _apply(CounterAction action) =>
+      _settle((repository) => repository.apply(action), markLoading: true);
 
   Future<void> _settle(
     Future<Counter> Function(CounterRepository repository) request, {

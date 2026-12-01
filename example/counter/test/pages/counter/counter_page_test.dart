@@ -12,8 +12,9 @@ Future<void> _load(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('captions the first load Initializing..., then shows the value',
-      (tester) async {
+  testWidgets('captions the first load Initializing..., then shows the value', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap());
 
     expect(find.text('Initializing...'), findsOneWidget);
@@ -27,8 +28,9 @@ void main() {
     expect(find.text('Zero'), findsOneWidget);
   });
 
-  testWidgets('shows the app bar title, info action and back control',
-      (tester) async {
+  testWidgets('shows the app bar title, info action and back control', (
+    tester,
+  ) async {
     await _load(tester);
 
     expect(find.text('Counter'), findsOneWidget);
@@ -36,8 +38,9 @@ void main() {
     expect(find.byIcon(Icons.arrow_back), findsOneWidget);
   });
 
-  testWidgets('increment raises the value and captions the last action',
-      (tester) async {
+  testWidgets('increment raises the value and captions the last action', (
+    tester,
+  ) async {
     await _load(tester);
 
     await tester.tap(find.text('Increment'));
@@ -48,8 +51,9 @@ void main() {
     expect(find.textContaining('Last action: increment'), findsOneWidget);
   });
 
-  testWidgets('decrement past zero captions the negative verdict',
-      (tester) async {
+  testWidgets('decrement past zero captions the negative verdict', (
+    tester,
+  ) async {
     await _load(tester);
 
     await tester.tap(find.text('Decrement'));
@@ -81,8 +85,9 @@ void main() {
     expect(find.text('Processing...'), findsNothing);
   });
 
-  testWidgets('reset asks for confirmation and cancelling changes nothing',
-      (tester) async {
+  testWidgets('reset asks for confirmation and cancelling changes nothing', (
+    tester,
+  ) async {
     await _load(tester);
     await tester.tap(find.text('Increment'));
     await tester.pump(const Duration(milliseconds: 400));

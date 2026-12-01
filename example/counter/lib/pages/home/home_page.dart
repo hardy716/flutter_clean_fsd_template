@@ -28,8 +28,7 @@ class HomePage extends StatelessWidget {
               const HomeWelcomeSection(
                 welcomeMessage:
                     'Welcome to the Counter App with FSD architecture!',
-                appDescription:
-                    'A structured Flutter app with a Feature-Sliced Design pattern.',
+                appDescription: 'A structured Flutter app with a Feature-Sliced Design pattern.',
                 icon: Icons.calculate,
               ),
               const StartButton(),
@@ -65,7 +64,9 @@ class HomePage extends StatelessWidget {
                 Text('The structure of this app:'),
                 SizedBox(height: 8),
                 Text('• Shared: Common components, no feature knowledge'),
-                Text('• Features: One slice per capability, data/domain/presentation'),
+                Text(
+                  '• Features: One slice per capability, data/domain/presentation',
+                ),
                 Text('• Pages: Route composition'),
                 Text('• App: Router, theme, composition root'),
                 SizedBox(height: 16),

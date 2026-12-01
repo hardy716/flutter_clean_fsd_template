@@ -46,12 +46,14 @@ Future<void> Function() submitOrderAction(Ref ref) {
       throw StateError('Order is not ready to submit');
     }
 
-    await ref.read(orderRepositoryProvider).submit(
-      OrderRequest(
-        orderId: ref.read(currentOrderIdProvider),
-        addressId: address.id,
-        paymentMethodId: method.id,
-      ),
-    );
+    await ref
+        .read(orderRepositoryProvider)
+        .submit(
+          OrderRequest(
+            orderId: ref.read(currentOrderIdProvider),
+            addressId: address.id,
+            paymentMethodId: method.id,
+          ),
+        );
   };
 }
